@@ -178,6 +178,24 @@
   50% { background-position: 100% 100%; }
 }
 
+/* Magic UI aurora text, mild: the blue drifts to violet and teal through the words that matter. */
+:root {
+  --aurora-1: #2f5be6;
+  --aurora-2: #7c3aed;
+  --aurora-3: #0b76ad;
+}
+.dark {
+  --aurora-1: #84a8ff;
+  --aurora-2: #b794ff;
+  --aurora-3: #5cc8f0;
+}
+@theme inline {
+  --animate-aurora: aurora var(--duration) infinite linear;
+}
+@keyframes aurora {
+  to { background-position: -200% 0; }
+}
+
 /* Inbox: the message a search result jumped to glows for a moment. */
 .found-flash { animation: found-flash 2.4s ease-out; border-radius: 0.75rem; }
 @keyframes found-flash {
@@ -228,6 +246,38 @@
 .dark .halftone {
   background-image: radial-gradient(circle, var(--primary-text) 1.2px, transparent 1.55px), linear-gradient(color-mix(in oklch, var(--primary-text) 62%, transparent), color-mix(in oklch, var(--primary-text) 62%, transparent));
 }
+/*
+  The pill above the hero headline, after Detent UI's announcement pill. Still until you point at it:
+  then a line of light runs round it once and the tag rolls to what a click does. CSS only.
+*/
+@property --pill-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.pill {
+  position: relative; display: inline-flex; align-items: center; gap: 0.55rem; height: 2rem; padding: 0 0.8rem 0 0.25rem;
+  border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--foreground); white-space: nowrap;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.dark .pill { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1); }
+.pill::before {
+  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: conic-gradient(from var(--pill-angle), transparent 0 70%, var(--primary) 88%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pill:hover::before { animation: pill-trace 1.1s ease-in-out forwards; }
+@keyframes pill-trace {
+  0% { --pill-angle: 0deg; opacity: 1; }
+  85% { opacity: 1; }
+  100% { --pill-angle: 360deg; opacity: 0; }
+}
+.pill-tag {
+  display: inline-block; height: 1.5rem; overflow: hidden; padding: 0 0.55rem; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary-text); font-size: 12px; font-weight: 500; line-height: 1.5rem;
+}
+.pill-tag > span { display: grid; transition: transform 280ms var(--ease-out); }
+.pill:hover .pill-tag > span { transform: translateY(-1.5rem); }
+.pill .pill-arrow { color: var(--ink-quiet); transition: transform 200ms var(--ease-out); }
+.pill:hover .pill-arrow { transform: translateX(2px); }
 /* Words that arrive: out of a little blur. */
 .word-in { animation: word-in 600ms var(--ease-out) both; }
 @keyframes word-in { from { opacity: 0; filter: blur(4px); } }
@@ -269,6 +319,8 @@
   .logo-eye, .import-row, .word-in { animation: none; opacity: 1; }
   .route-flow { animation: none; stroke-dasharray: none; }
   .btn:active { transform: none; }
+  .pill:hover::before { animation: none; }
+  .pill-tag > span, .pill .pill-arrow { transition: none; }
 }
 
 

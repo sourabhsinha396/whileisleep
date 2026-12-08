@@ -10,12 +10,16 @@ import { Demo } from "@/components/landing/demo";
 import { Faq } from "@/components/landing/faq";
 import { HeroVisual } from "@/components/landing/hero-visual";
 import { PricingPlans } from "@/components/landing/pricing-plans";
+import { Sleeper } from "@/components/landing/sleeper";
 import { Tiles } from "@/components/landing/tiles";
+import { AuroraText } from "@/components/magicui/aurora-text";
 import { Logo, ThemeToggle } from "@/components/ui";
 import { isSignedIn } from "@/lib/api";
 import { CLOUD_PRICE } from "@/lib/pricing";
 
 const noSubscribe = () => () => {};
+
+const aurora = "font-medium whitespace-nowrap";
 
 const navLink = "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground";
 
@@ -82,7 +86,15 @@ export function Home({ footer, origin }: { footer: React.ReactNode; origin: stri
               </a>
             </div>
             <p className="mt-4 text-[13px] text-muted-foreground">
-              ${CLOUD_PRICE.yearlyPerMonth} a month for all your sites. 14 days free, no card. Open source.
+              <AuroraText className={aurora}>${CLOUD_PRICE.yearlyPerMonth}</AuroraText> for all your sites.{" "}
+              <AuroraText className={aurora} offset={3}>
+                14 days free
+              </AuroraText>
+              , no card.{" "}
+              <AuroraText className={aurora} offset={6}>
+                Open source
+              </AuroraText>
+              .
             </p>
           </div>
 
@@ -144,6 +156,13 @@ export function Home({ footer, origin }: { footer: React.ReactNode; origin: stri
                 Read the docs
               </Link>
             </div>
+          </div>
+        </Sheet>
+
+        {/* The ripples round the sleeper reach past the sheet, so it clips them top and bottom */}
+        <Sheet className="overflow-hidden py-12 sm:py-16">
+          <div className="flex justify-center">
+            <Sleeper />
           </div>
         </Sheet>
       </main>

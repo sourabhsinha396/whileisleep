@@ -40,7 +40,7 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <PageHeader title="Onboarding" description="What makes whileisleep work well for you. Steps we can see tick themselves; tick the rest when you've done them." />
+      <PageHeader title="Onboarding" docs="onboarding" description="What makes whileisleep work well for you. Steps we can see tick themselves; tick the rest when you've done them." />
       <div className="mx-auto max-w-2xl space-y-3 p-8">
         {workspace.role !== "owner" ? (
           <Notice tone="primary">The workspace&apos;s owners set it up, so this list is theirs.</Notice>

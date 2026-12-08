@@ -10,6 +10,7 @@ from apps.agent.mcp_apis import router as mcp_router
 from apps.agent.turn_apis import router as turns_router
 from apps.billing.apis import router as billing_router
 from apps.conversations.apis import router as inbox_router
+from apps.conversations.saved_reply_apis import router as saved_replies_router
 from apps.conversations.widget_apis import router as widget_router
 from apps.docs.apis import router as docs_router
 from apps.integrations.apis import router as integrations_router
@@ -26,6 +27,7 @@ api.add_router("v1", organization_router)
 api.add_router("v1", billing_router)
 api.add_router("v1", storage_router)
 api.add_router("v1", inbox_router)
+api.add_router("v1", saved_replies_router)
 api.add_router("v1", knowledge_router)
 api.add_router("v1", tools_router)
 api.add_router("v1", automation_router)

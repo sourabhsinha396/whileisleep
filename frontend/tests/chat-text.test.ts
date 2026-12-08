@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Editor } from "@tiptap/react";
 import { describe, expect, it } from "vitest";
-import { chatExtensions, fromDoc } from "@/lib/chat-doc";
+import { chatExtensions, fromDoc, toDoc } from "@/lib/chat-doc";
 import { fileProblem, fileSize, fitted } from "@/lib/chat-file";
 import { parse, parseInline, parsePlain, plainText } from "@/lib/chat-text";
 
@@ -110,4 +110,15 @@ describe("files", () => {
     expect(fitted(2000, 1000, 200, 200)).toEqual({ width: 200, height: 100 });
     expect(fitted(40, 20, 200, 200)).toEqual({ width: 40, height: 20 });
   });
+});
+
+describe("a saved reply put in the editor", () => {
+  it.each(["plain", "We refund **90%**, _really_. [Policy](https://x.io/r)", "Steps:\n- one\n- **two**", "1. first\n2. second", "a\nb"])(
+    "comes back out as the same text: %s",
+    (markdown) => {
+      const editor = new Editor({ extensions: chatExtensions, content: { type: "doc", content: toDoc(markdown) } });
+      expect(fromDoc(editor.getJSON())).toBe(markdown);
+      editor.destroy();
+    },
+  );
 });

@@ -2,7 +2,7 @@
 
 import type { JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { type Block, type Inline, serialize } from "./chat-text";
+import { type Block, type Inline, parse, serialize } from "./chat-text";
 
 /** Only what messages can have (lib/chat-text.ts), so nothing pasted in adds more. */
 export const chatExtensions = [
@@ -63,4 +63,30 @@ function inlineOf(nodes: JSONContent[] = []): Inline[] {
       },
     ];
   });
+}
+
+/** Markdown (a saved reply) as editor content, the way `fromDoc` would write it back. */
+export function toDoc(markdown: string): JSONContent[] {
+  return parse(markdown).map((block): JSONContent => {
+    if (block.type === "paragraph") return { type: "paragraph", content: inlineNodes(block.content) };
+    return {
+      type: block.ordered ? "orderedList" : "bulletList",
+      ...(block.ordered ? { attrs: { start: block.start } } : {}),
+      content: block.items.map((item) => ({ type: "listItem", content: [{ type: "paragraph", content: inlineNodes(item) }] })),
+    };
+  });
+}
+
+function inlineNodes(pieces: Inline[]): JSONContent[] | undefined {
+  const nodes = pieces.filter((piece) => piece.type === "break" || piece.text).map((piece): JSONContent => {
+    if (piece.type === "break") return { type: "hardBreak" };
+    const marks = [
+      ...(piece.bold ? [{ type: "bold" }] : []),
+      ...(piece.italic ? [{ type: "italic" }] : []),
+      ...(piece.href ? [{ type: "link", attrs: { href: piece.href } }] : []),
+    ];
+    return { type: "text", text: piece.text, ...(marks.length ? { marks } : {}) };
+  });
+  // An empty paragraph has no content at all: the editor refuses an empty text node.
+  return nodes.length ? nodes : undefined;
 }

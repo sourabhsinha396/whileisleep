@@ -13,6 +13,7 @@ import {
   Inbox,
   type LucideIcon,
   MessageCircle,
+  MessageSquareText,
   Palette,
   Plug,
   Settings,
@@ -89,6 +90,7 @@ export function settingsNav(workspace: Pick<Workspace, "role" | "is_organization
       items: [
         { href: "settings/general", label: "General", icon: SlidersHorizontal },
         { href: "settings/team", label: "Team", icon: Users },
+        { href: "settings/saved-replies", label: "Saved replies", icon: MessageSquareText },
       ],
     },
     {

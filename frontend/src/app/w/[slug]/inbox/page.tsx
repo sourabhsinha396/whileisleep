@@ -30,7 +30,7 @@ import { useLive, useLiveEvents } from "@/components/live-context";
 import { Avatar, Badge, Button, Segmented } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace-context";
 import { setViewing } from "@/lib/alerts";
-import { api, type ConversationDetail, type ConversationRow, type Message, upload } from "@/lib/api";
+import { api, type ConversationDetail, type ConversationRow, type Message, type SavedReply, upload } from "@/lib/api";
 import type { ChatFile } from "@/lib/chat-file";
 import { plainText } from "@/lib/chat-text";
 import { countryOf } from "@/lib/country";
@@ -44,6 +44,8 @@ import { usePoll } from "@/lib/use-poll";
 const LIST_POLL_MS = 4000;
 const CONVERSATION_POLL_MS = 2500;
 const LIVE_POLL_MS = 30000;
+// Saved replies change rarely; a new one shows up within this.
+const SAVED_REPLIES_POLL_MS = 60000;
 // The visitor's "is typing" shows this long after their last keystroke event.
 const TYPING_SHOWN_MS = 6000;
 const TYPING_SEND_MS = 3000;
@@ -209,6 +211,10 @@ function Conversation({ id, onChange }: { id: number; onChange: () => void }) {
   const [visitorTypingUntil, setVisitorTypingUntil] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const count = data?.messages.length ?? 0;
+  const savedReplies = usePoll(
+    useCallback(() => api<SavedReply[]>(`/workspaces/${workspace.id}/saved-replies`), [workspace.id]),
+    SAVED_REPLIES_POLL_MS,
+  ).data;
   const sendTyping = useMemo(() => throttle(() => api(`${path}/typing`, { method: "POST" }).catch(() => {}), TYPING_SEND_MS), [path]);
 
   useLiveEvents((e) => {
@@ -332,6 +338,8 @@ function Conversation({ id, onChange }: { id: number; onChange: () => void }) {
           visitorName={v.name}
           aiEnabled={workspace.ai_enabled && !data.human_requested}
           uploadsEnabled={workspace.article_uploads_enabled}
+          savedReplies={savedReplies ?? []}
+          manageRepliesHref={`/w/${workspace.slug}/settings/saved-replies`}
           onUpload={(file) => upload<ChatFile>(`/workspaces/${workspace.id}/attachments`, file)}
           onSend={send}
           onTyping={sendTyping}

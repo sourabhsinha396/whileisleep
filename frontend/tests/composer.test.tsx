@@ -194,3 +194,72 @@ describe("messages in the inbox", () => {
     expect(container.textContent).toContain("b.pdf");
   });
 });
+
+describe("saved replies in the composer", () => {
+  const replies = [
+    { id: 1, shortcut: "refund", body: "We refund **90%** if you don't pass." },
+    { id: 2, shortcut: "reset-password", body: "Steps:\n\n- Open the login page\n- Tap *Forgot*" },
+    { id: 3, shortcut: "hours", body: "We answer within a day." },
+  ];
+
+  async function withReplies(onSend = vi.fn(async () => {})) {
+    await act(async () =>
+      root.render(
+        <Composer visitorName="Ana" aiEnabled uploadsEnabled savedReplies={replies} manageRepliesHref="/w/x/settings/saved-replies" onUpload={vi.fn()} onSend={onSend} onTyping={vi.fn()} />,
+      ),
+    );
+    const box = container.querySelector<HTMLElement & { editor: Editor }>("[role=textbox]")!;
+    return {
+      onSend,
+      type: (text: string) => act(async () => void box.editor.chain().focus("end").insertContent(text).run()),
+      press: (key: KeyboardEventInit) => act(async () => void box.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...key }))),
+      menu: () => container.querySelector("[role=listbox]"),
+      options: () => Array.from(container.querySelectorAll("[role=option]")).map((each) => each.textContent),
+    };
+  }
+
+  it("lists the replies whose shortcut fits what follows the /", async () => {
+    const { type, options } = await withReplies();
+    await type("/re");
+    expect(options()).toEqual([expect.stringContaining("/refund"), expect.stringContaining("/reset-password")]);
+  });
+
+  it("puts the picked reply where the / was, formatted, ready to edit and send", async () => {
+    const { type, press, onSend } = await withReplies();
+    await type("Hi! /ref");
+    await press({ key: "Enter" });
+    await press({ key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith({ body: "Hi! We refund **90%** if you don't pass.", is_note: false, attachments: [] });
+  });
+
+  it("moves with the arrow keys and keeps lists as lists", async () => {
+    const { type, press, onSend } = await withReplies();
+    await type("/re");
+    await press({ key: "ArrowDown" });
+    await press({ key: "Tab" });
+    await press({ key: "Enter", ctrlKey: true });
+    expect(onSend).toHaveBeenCalledWith({ body: "Steps:\n- Open the login page\n- Tap _Forgot_", is_note: false, attachments: [] });
+  });
+
+  it("closes with Escape, and then Enter sends what was typed", async () => {
+    const { type, press, menu, onSend } = await withReplies();
+    await type("/refund");
+    await press({ key: "Escape" });
+    expect(menu()).toBeNull();
+    await press({ key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith({ body: "/refund", is_note: false, attachments: [] });
+  });
+
+  it("stays shut for a / inside a word or an address", async () => {
+    const { type, menu } = await withReplies();
+    await type("see example.com/refund");
+    expect(menu()).toBeNull();
+  });
+
+  it("says so when nothing matches, and links to where replies are made", async () => {
+    const { type, menu } = await withReplies();
+    await type("/zzz");
+    expect(menu()?.textContent).toContain("No saved reply matches /zzz");
+    expect(menu()?.querySelector("a")?.getAttribute("href")).toBe("/w/x/settings/saved-replies");
+  });
+});

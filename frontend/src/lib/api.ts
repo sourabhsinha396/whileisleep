@@ -372,6 +372,13 @@ export interface Playbook {
   updated_at: string;
 }
 
+/** A ready answer the team picks with / in the inbox. `body` is Markdown, like a message. */
+export interface SavedReply {
+  id: number;
+  shortcut: string;
+  body: string;
+}
+
 export interface Member {
   user_id: number;
   name: string;

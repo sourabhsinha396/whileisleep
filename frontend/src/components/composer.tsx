@@ -2,12 +2,15 @@
 
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import clsx from "clsx";
-import { Bold, FileText, Italic, Link2, List, ListOrdered, LoaderCircle, MessageSquare, Paperclip, SendHorizontal, Smile, StickyNote, X } from "lucide-react";
+import { Bold, FileText, Italic, Link2, List, ListOrdered, LoaderCircle, MessageSquare, MessageSquareText, Paperclip, SendHorizontal, Smile, StickyNote, X } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LinkRow } from "@/components/link-row";
 import { Button } from "@/components/ui";
-import { chatExtensions, fromDoc } from "@/lib/chat-doc";
+import type { SavedReply } from "@/lib/api";
+import { chatExtensions, fromDoc, toDoc } from "@/lib/chat-doc";
 import { ACCEPT, type ChatFile, fileProblem, isPicture, MAX_FILES } from "@/lib/chat-file";
+import { plainText } from "@/lib/chat-text";
 import { EMOJI } from "@/lib/emoji";
 import { useDismiss } from "@/lib/use-dismiss";
 
@@ -15,6 +18,24 @@ export interface Draft {
   body: string;
   is_note: boolean;
   attachments: number[];
+}
+
+/** A `/` being typed: where it starts in the document, and what follows it. */
+interface Slash {
+  from: number;
+  query: string;
+}
+
+/** A `/` at the start or after a space, then shortcut letters, right before the cursor. */
+const SLASH = /(?:^|\s)\/([a-z0-9-]*)$/;
+const MENU_SIZE = 8;
+
+/** Saved replies for what follows the `/`: shortcuts that start with it, then any that mention it. */
+export function matchReplies(replies: SavedReply[], query: string): SavedReply[] {
+  const q = query.toLowerCase();
+  const starts = replies.filter((r) => r.shortcut.startsWith(q));
+  const rest = replies.filter((r) => !r.shortcut.startsWith(q) && (r.shortcut.includes(q) || r.body.toLowerCase().includes(q)));
+  return [...starts, ...rest].slice(0, MENU_SIZE);
 }
 
 /** A file in the box: uploading until `file` is there. */
@@ -36,6 +57,8 @@ export function Composer({
   visitorName,
   aiEnabled,
   uploadsEnabled,
+  savedReplies = [],
+  manageRepliesHref,
   onUpload,
   onSend,
   onTyping,
@@ -43,6 +66,10 @@ export function Composer({
   visitorName: string;
   aiEnabled: boolean;
   uploadsEnabled: boolean;
+  /** Offered when `/` is typed. */
+  savedReplies?: SavedReply[];
+  /** Where saved replies are made and changed. */
+  manageRepliesHref?: string;
   onUpload: (file: File) => Promise<ChatFile>;
   onSend: (draft: Draft) => Promise<unknown>;
   /** A reply is being written. Not for notes: the visitor never hears about those. */
@@ -57,13 +84,19 @@ export function Composer({
   const fileInput = useRef<HTMLInputElement>(null);
   const nextKey = useRef(0);
   const note = mode === "note";
+  const [slash, setSlash] = useState<Slash | null>(null);
+  const [picked, setPicked] = useState(0);
+  // Escape closes the menu for this `/`; typing another one opens it again.
+  const dismissed = useRef<number | null>(null);
 
   const editor = useEditor({
     extensions: chatExtensions,
     immediatelyRender: false,
     onUpdate: ({ editor }) => {
       if (!editor.isEmpty) latest.current.typed();
+      latest.current.findSlash(editor);
     },
+    onSelectionUpdate: ({ editor }) => latest.current.findSlash(editor),
     editorProps: {
       attributes: { class: CONTENT, role: "textbox", "aria-multiline": "true", "aria-label": "Message" },
       handleKeyDown: (_view, event) => latest.current.onKey(event),
@@ -104,8 +137,59 @@ export function Composer({
     }
   }
 
+  const matches = slash ? matchReplies(savedReplies, slash.query) : [];
+  const menuOpen = slash !== null;
+
+  function findSlash(editor: Editor) {
+    const { $from, empty } = editor.state.selection;
+    const before = empty ? $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc") : "";
+    const found = SLASH.exec(before);
+    const from = found ? $from.pos - found[1].length - 1 : null;
+    if (from === null || from === dismissed.current) {
+      if (from === null) dismissed.current = null;
+      return setSlash(null);
+    }
+    setSlash((now) => (now?.from === from && now.query === found![1] ? now : { from, query: found![1] }));
+    setPicked(0);
+  }
+
+  function insertReply(reply: SavedReply) {
+    if (!editor || !slash) return;
+    const content = toDoc(reply.body);
+    // One paragraph goes into the line being written; more become paragraphs and lists of their own.
+    const inline = content.length === 1 && content[0].type === "paragraph" ? (content[0].content ?? []) : content;
+    editor.chain().focus().deleteRange({ from: slash.from, to: editor.state.selection.from }).insertContent(inline).run();
+    setSlash(null);
+  }
+
+  function openReplies() {
+    if (!editor) return;
+    const { $from } = editor.state.selection;
+    const before = $from.parent.textBetween(0, $from.parentOffset);
+    dismissed.current = null;
+    editor.chain().focus().insertContent(before && !/\s$/.test(before) ? " /" : "/").run();
+  }
+
   /** True when the key is dealt with. */
   function onKey(event: KeyboardEvent): boolean {
+    if (menuOpen && !event.isComposing) {
+      if (event.key === "Escape") {
+        dismissed.current = slash!.from;
+        setSlash(null);
+        return true;
+      }
+      if (matches.length) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          setPicked((now) => (now + step + matches.length) % matches.length);
+          return true;
+        }
+        if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
+          insertReply(matches[Math.min(picked, matches.length - 1)]);
+          return true;
+        }
+      }
+    }
     if (!editor || event.key !== "Enter" || event.isComposing) return false;
     const inList = editor.isActive("listItem");
     if (inList && !event.ctrlKey && !event.metaKey) {
@@ -140,9 +224,9 @@ export function Composer({
   }
 
   // The editor keeps the handlers it is made with; this reaches the newest ones.
-  const latest = useRef({ onKey, add, typed: () => {} });
+  const latest = useRef({ onKey, add, typed: () => {}, findSlash });
   useEffect(() => {
-    latest.current = { onKey, add, typed: () => !note && onTyping() };
+    latest.current = { onKey, add, typed: () => !note && onTyping(), findSlash };
   });
 
   return (
@@ -167,6 +251,17 @@ export function Composer({
         add(files);
       }}
     >
+      {menuOpen && (
+        <SavedRepliesMenu
+          query={slash!.query}
+          matches={matches}
+          picked={Math.min(picked, Math.max(0, matches.length - 1))}
+          any={savedReplies.length > 0}
+          manageHref={manageRepliesHref}
+          onHover={setPicked}
+          onPick={insertReply}
+        />
+      )}
       <div className="flex items-center justify-between gap-2 px-2 pt-1.5">
         <div className="flex gap-0.5">
           {(["reply", "note"] as const).map((each) => (
@@ -207,6 +302,9 @@ export function Composer({
           )}
           <EditorContent editor={editor} />
         </div>
+        <ToolButton label="Saved replies ( / )" on={menuOpen} onClick={openReplies}>
+          <MessageSquareText size={16} />
+        </ToolButton>
         <EmojiButton onPick={(emoji) => editor?.chain().focus().insertContent(emoji).run()} />
         <ToolButton label={uploadsEnabled ? "Attach files" : "Attach files (connect your storage first)"} disabled={!uploadsEnabled} onClick={() => fileInput.current?.click()}>
           <Paperclip size={16} />
@@ -347,4 +445,75 @@ function Chip({ upload, onRemove }: { upload: Upload; onRemove: () => void }) {
       </button>
     </li>
   );
+}
+
+function SavedRepliesMenu({
+  query,
+  matches,
+  picked,
+  any,
+  manageHref,
+  onHover,
+  onPick,
+}: {
+  query: string;
+  matches: SavedReply[];
+  picked: number;
+  any: boolean;
+  manageHref?: string;
+  onHover: (index: number) => void;
+  onPick: (reply: SavedReply) => void;
+}) {
+  return (
+    <div className="absolute inset-x-0 bottom-full z-30 mb-2 overflow-hidden rounded-xl border bg-surface shadow-xl" role="listbox" aria-label="Saved replies">
+      <div className="flex items-center gap-2 border-b px-3.5 py-2 text-xs font-semibold text-muted-foreground">
+        <MessageSquareText size={13} className="text-primary-text" />
+        Saved replies
+        {query && <span className="font-mono font-normal">/{query}</span>}
+      </div>
+      {matches.length > 0 ? (
+        <ul className="max-h-72 overflow-y-auto p-1.5">
+          {matches.map((reply, i) => (
+            <li key={reply.id} role="option" aria-selected={i === picked}>
+              <button
+                type="button"
+                // The editor keeps its cursor, so the reply goes where the `/` was.
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => onHover(i)}
+                onClick={() => onPick(reply)}
+                className={clsx("flex w-full items-baseline gap-3 rounded-lg px-2.5 py-2 text-left", i === picked ? "bg-primary-soft" : "hover:bg-muted")}
+              >
+                <span className={clsx("shrink-0 font-mono text-xs font-semibold", i === picked ? "text-primary-text" : "text-foreground")}>/{reply.shortcut}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 text-sm text-muted-foreground">{plainText(reply.body)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-3.5 py-4 text-sm text-muted-foreground">
+          {any ? (
+            <>
+              No saved reply matches <span className="font-mono text-foreground">/{query}</span>.
+            </>
+          ) : (
+            "No saved replies yet. Save the answers you send often, then type / to use them."
+          )}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-3 border-t bg-muted/40 px-3.5 py-1.5 text-[11px] text-muted-foreground">
+        <span>
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move · <Kbd>Enter</Kbd> to insert · <Kbd>Esc</Kbd> to close
+        </span>
+        {manageHref && (
+          <Link href={manageHref} className="font-semibold text-primary-text hover:underline" onMouseDown={(e) => e.preventDefault()}>
+            {any ? "Manage" : "Add one"}
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded border bg-surface px-1 font-sans text-[10px] font-semibold text-foreground shadow-sm">{children}</kbd>;
 }

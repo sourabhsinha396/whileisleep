@@ -134,6 +134,26 @@ class Message(models.Model):
         return f"{self.sender}: {self.body[:40]}"
 
 
+class SavedReply(models.Model):
+    """An answer the team sends often ("refund policy", "is exam X out?"). In the inbox, typing
+    `/` and its shortcut puts its text in the reply, to edit before sending."""
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="saved_replies")
+    # Typed after the `/`: lowercase letters, digits and dashes.
+    shortcut = models.CharField(max_length=32)
+    # Markdown, like a message (bold, italic, links, lists).
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["shortcut"]
+        constraints = [models.UniqueConstraint(fields=["workspace", "shortcut"], name="unique_saved_reply_shortcut")]
+
+    def __str__(self):
+        return f"/{self.shortcut}"
+
+
 class Attachment(models.Model):
     """A file in the customer's bucket, sent with a message (apps.conversations.attachments)."""
 

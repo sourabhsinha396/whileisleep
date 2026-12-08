@@ -30,6 +30,12 @@ The organization's owner picks the sound, its volume, what to alert about and wh
 - A **note** is only for your team. The visitor never sees it.
 - Files can be attached once you connect your storage under **Settings › Storage**: pictures, PDF, text, CSV, Word and Excel, up to 10 MB each and five per message.
 
+## Saved replies
+
+Answers you send again and again, like your refund policy or how to reset a password, can be saved once under **Settings › Saved replies**. Give each a short name, its **shortcut**.
+
+In the reply box, type `/` and the first letters of a shortcut. Pick one with the arrow keys and **Enter**, or click it. Its text goes where the `/` was, formatted, and you can change it before you send. Your whole team shares the same saved replies.
+
 ## Close it
 
 **Resolve** a chat when it is done, and **Reopen** it if needed. Someone who writes again after a day of quiet starts a new conversation.

@@ -173,6 +173,30 @@ def test_plain_text_answer_is_still_used(llm):
     assert bot.reply(conversation.id).body == "Hello there"
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        'Yes, within 60 days.\n\n```reply_to_visitor\n{"reply": "Yes, within 60 days.", "article_ids": [], '
+        '"offer_human": true}\n```',
+        '{"reply": "Yes, within 60 days.", "offer_human": true}',
+    ],
+    ids=["after the text", "alone"],
+)
+def test_a_reply_call_written_as_text_is_used_as_the_call(llm, written):
+    conversation = ask("refund?")
+    llm(assistant(content=written))
+    message = bot.reply(conversation.id)
+    assert message.body == "Yes, within 60 days."
+    # Its offer of a person counts, as if it had called the tool.
+    assert "talk_to_human" in json.dumps(message.a2ui)
+
+
+def test_text_with_braces_that_isnt_a_reply_call_is_left_alone(llm):
+    conversation = ask("format?")
+    llm(assistant(content='Send it as {"name": "x"} please'))
+    assert bot.reply(conversation.id).body == 'Send it as {"name": "x"} please'
+
+
 def test_openrouter_error_falls_back_and_tells_the_team(llm):
     conversation = ask("shipping to Canada?")
     ArticleFactory(workspace=conversation.workspace, title="Shipping", body="We ship to Canada.")

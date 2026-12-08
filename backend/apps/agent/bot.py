@@ -67,7 +67,10 @@ REPLY_SCHEMA = {
         },
         "offer_human": {
             "type": "boolean",
-            "description": "True when you could not fully answer and a teammate should take over.",
+            "description": (
+                "True to show a 'Talk to a person' button under the reply, when you could not fully answer "
+                "and the visitor may want a teammate. It hands nothing over by itself."
+            ),
         },
         "form": forms.FORM_SCHEMA,
         "cards": cards.CARDS_SCHEMA,
@@ -106,8 +109,10 @@ BUILTIN_TOOLS = [
     {
         "name": "handoff_to_human",
         "description": (
-            "Hand the conversation to a human teammate. Use it when the visitor asks for a person, "
-            "is upset, or needs something you cannot do with your tools (refunds, account changes)."
+            "Hand the conversation to a human teammate, who is notified and replies here. Use it when the "
+            "visitor asks for a person, is upset, or needs something only the team can do: anything about "
+            "their own account, payment or order that your tools can't look up or fix, a refund or "
+            "exception for them, or a decision the business hasn't written down."
         ),
         "input_schema": {
             "type": "object",
@@ -124,10 +129,21 @@ own data tools), the business's instructions below, and any rule for this messag
 business tells you there is true; follow it. When the visitor asks about anything that changes \
 (products, availability, prices, orders, accounts), call the matching tool before answering. If \
 none of these covers a question, say you don't know and offer a teammate. Never make up facts \
-about the business.
+about the business, and don't add claims or selling points your sources don't state.
+
+Before saying you don't know, search the knowledge base again with other words: the key noun, a \
+synonym, the product's name. A search returns only its best few matches, so a short or empty list \
+doesn't mean something doesn't exist or that you've seen all of it: search again with the exact \
+name or code before you say so, and never present a partial list as everything.
+
+A teammate only takes over when you call handoff_to_human. Only after it returns may you say you've \
+passed the conversation on. When the visitor needs something only the team can do, hand off, then \
+tell them a teammate will reply here and what details will help. When you only set offer_human, \
+say they can tap the button to reach a person; don't say you've passed anything on.
 
 Write like a helpful person in a chat: short (one to four sentences), plain words, no headings. \
-Use the visitor's language. Include links from tool results when they help, as markdown [text](url).
+Use the visitor's language. Include links from tool results and articles when they help, as \
+markdown [text](url), copied exactly; never make a link up or guess an address.
 
 When you need details from the visitor (an email to notify them, an order number), add a form to \
 reply_to_visitor instead of asking them to type it. Their answers come back as their next message.
@@ -432,6 +448,21 @@ def without_notes(text: str) -> str:
     return choices.without_notes(cards.without_notes(text))
 
 
+def reply_written_as_text(content: str) -> dict | None:
+    """The arguments of a reply_to_visitor call the model wrote as text (in a code block or bare),
+    or None when the text is just an answer."""
+    start = content.find("{")
+    while start != -1:
+        try:
+            found, _ = json.JSONDecoder().raw_decode(content, start)
+        except ValueError:
+            found = None
+        if isinstance(found, dict) and isinstance(found.get("reply"), str) and found["reply"].strip():
+            return found
+        start = content.find("{", start + 1)
+    return None
+
+
 def final_answer(arguments: dict, results: dict, known: str) -> dict:
     """`results` holds what the tools returned, by label: the only values a card can show.
     `known` is all the text the model was given."""
@@ -507,9 +538,15 @@ def run_agent(
         message = completion.message
         calls = message.get("tool_calls") or []
         if not calls:
-            # Plain text instead of reply_to_visitor: still a usable answer.
-            text = without_notes(message.get("content") or "")
-            result = {"reply": text, "article_ids": [], "offer_human": False} if text else None
+            # Plain text instead of reply_to_visitor: still a usable answer. Some models write the
+            # call itself as text; then that is the answer, and the visitor never sees the JSON.
+            content = message.get("content") or ""
+            if (written := reply_written_as_text(content)) is not None:
+                known = "\n".join(m["content"] for m in messages if "native" not in m)
+                result = final_answer(written, results, known)
+            else:
+                text = without_notes(content)
+                result = {"reply": text, "article_ids": [], "offer_human": False} if text else None
             break
         # Kept as the model wrote it too, so its next step continues its own reasoning.
         messages.append({**message, "native": completion.native})

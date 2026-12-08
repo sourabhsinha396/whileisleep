@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ErrorText, Field, inputClass, Logo, ThemeToggle } from "@/components/ui";
 import { api, type Workspace } from "@/lib/api";
+import { ONBOARDING_PAGE } from "@/lib/onboarding";
 
 export default function NewWorkspacePage() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function NewWorkspacePage() {
     setBusy(true);
     try {
       const workspace = await api<Workspace>("/workspaces", { method: "POST", body: { name, website } });
-      router.push(`/w/${workspace.slug}/settings/install`);
+      router.push(`/w/${workspace.slug}/${ONBOARDING_PAGE}`);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

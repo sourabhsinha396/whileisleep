@@ -165,12 +165,6 @@ export interface Workspace extends AlertSettings {
   article_uploads_enabled: boolean;
 }
 
-/** A step of the "Get started" guide; lib/get-started has its words and link. */
-export interface SetupStep {
-  key: string;
-  done: boolean;
-}
-
 export type ProviderId = "openai" | "anthropic" | "google" | "openrouter";
 
 export interface LlmProvider {

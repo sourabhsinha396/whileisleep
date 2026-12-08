@@ -11,6 +11,7 @@ import {
   Cpu,
   Eye,
   HardDrive,
+  ListChecks,
   Inbox,
   type LucideIcon,
   MessageCircle,
@@ -81,8 +82,8 @@ export const AI_NAV: NavGroup[] = [
 ];
 
 /**
- * The settings this person can use: the identity secret is for workspace owners, the organization
- * for its owner.
+ * The settings this person can use: onboarding and the identity secret are for workspace owners,
+ * the organization for its owner.
  */
 export function settingsNav(workspace: Pick<Workspace, "role" | "is_organization_owner">): NavGroup[] {
   const groups: NavGroup[] = [
@@ -105,6 +106,7 @@ export function settingsNav(workspace: Pick<Workspace, "role" | "is_organization
     },
   ];
   if (workspace.role === "owner") {
+    groups[0].items.push({ href: "settings/onboarding", label: "Onboarding", icon: ListChecks });
     groups[1].items.push({ href: "settings/identity", label: "Verified identity", icon: ShieldCheck });
   }
   if (workspace.is_organization_owner) {

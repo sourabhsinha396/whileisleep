@@ -51,6 +51,11 @@ describe("settings by role", () => {
     expect(isActive("/w/acme/integrations/slack", "acme", SETTINGS_LINK)).toBe(false);
   });
 
+  it("shows onboarding only to workspace owners, who set the workspace up", () => {
+    expect(hrefs(settingsNav(OWNER))).toContain("settings/onboarding");
+    expect(hrefs(settingsNav(AGENT))).not.toContain("settings/onboarding");
+  });
+
   it("shows the identity secret only to workspace owners", () => {
     expect(hrefs(settingsNav(OWNER))).toContain("settings/identity");
     expect(hrefs(settingsNav(AGENT))).not.toContain("settings/identity");

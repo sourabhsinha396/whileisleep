@@ -5,7 +5,7 @@ import { Check, ChevronsUpDown, CircleHelp, LogOut, Plus, Bot } from "lucide-rea
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GetStarted, useGuide } from "@/components/get-started";
+import { OnboardingContext, OnboardingRow, useOnboarding } from "@/components/onboarding";
 import { LiveProvider } from "@/components/live-context";
 import { AlertSwitches, TeamAlerts } from "@/components/team-alerts";
 import { Avatar, CoverImage, Logo, Spinner, ThemeToggle } from "@/components/ui";
@@ -14,6 +14,7 @@ import { api, isSignedIn, setSignedIn, type User, type Workspace } from "@/lib/a
 import { sidebarNotice } from "@/lib/billing";
 import { textOn } from "@/lib/contrast";
 import { bottomNav, isActive, mainNav, type NavItem } from "@/lib/nav";
+import { ONBOARDING_PAGE } from "@/lib/onboarding";
 import { forgetUser, identifyUser } from "@/lib/replay";
 import { useDismiss } from "@/lib/use-dismiss";
 import { usePoll } from "@/lib/use-poll";
@@ -82,7 +83,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     15000,
   );
   const workspace = data?.workspaces.find((w) => w.slug === slug);
-  const steps = useGuide(workspace);
+  const onboarding = useOnboarding(workspace);
   const lastId = useRef<number>(undefined);
 
   useEffect(() => {
@@ -118,6 +119,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   return (
     <WorkspaceContext.Provider value={{ me, workspace, workspaces, reload: load }}>
+      <OnboardingContext.Provider value={onboarding}>
       <LiveProvider workspaceId={workspace.id}>
       <TeamAlerts key={workspace.id} workspace={workspace} />
       <div className="flex h-screen bg-muted/50">
@@ -190,11 +192,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
           <div className="space-y-2 pt-3">
             <BillingNotice workspace={workspace} />
-            {steps.length > 0 && <GetStarted key={workspace.id} steps={steps} workspaceId={workspace.id} />}
+            {onboarding.steps && (
+              <OnboardingRow workspace={workspace} steps={onboarding.steps} active={pathname === `/w/${slug}/${ONBOARDING_PAGE}`} />
+            )}
 
             {/* Only when the agent needs attention: switched off, or on without an LLM (unless
-                connecting one is already a step of the guide). */}
-            {(!workspace.ai_enabled || (!workspace.llm_ready && !steps.some((step) => step.key === "ai"))) && (
+                connecting one is still a step of onboarding). */}
+            {(!workspace.ai_enabled || (!workspace.llm_ready && !onboarding.steps?.some((step) => step.key === "ai" && step.state === "todo"))) && (
               <Link
                 href={`/w/${slug}/ai/behavior`}
                 className="block rounded-lg border bg-surface p-3 text-xs shadow-sm transition-colors hover:border-primary/40"
@@ -253,6 +257,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
         <main className="my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-xl border bg-background shadow-sm">{children}</main>
       </div>
       </LiveProvider>
+      </OnboardingContext.Provider>
     </WorkspaceContext.Provider>
   );
 }

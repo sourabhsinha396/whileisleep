@@ -238,3 +238,24 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} in {self.workspace} ({self.role})"
+
+
+class OnboardingMark(models.Model):
+    """An onboarding step someone marked by hand (apps.workspaces.onboarding): done, because we
+    can't see it from our data, or skipped, because it isn't for them."""
+
+    class State(models.TextChoices):
+        DONE = "done"
+        SKIPPED = "skipped"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="onboarding_marks")
+    step = models.CharField(max_length=40)
+    state = models.CharField(max_length=10, choices=State)
+    marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace", "step"], name="one_mark_per_onboarding_step")]
+
+    def __str__(self):
+        return f"{self.step} {self.state} in {self.workspace}"

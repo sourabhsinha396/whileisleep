@@ -4,6 +4,16 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: An onboarding page, in the sidebar until every step is ticked
+
+**Decision.** Onboarding gets a page of its own, in Settings › Workspace › Onboarding, where people see which
+steps they have done. A step we can detect ticks itself; steps we can't verify are ticked by hand. The row at
+the bottom of the sidebar keeps showing until every step is ticked, and the page stays in Settings afterwards,
+so someone who ticked something by hand can come back to it. This replaces the
+[sidebar guide's panel and its "Hide" button](#2026-11-24-customers-bring-their-own-integrations-and-the-sidebar-guides-them).
+
+**Why.** Onboarding is essential.
+
 ## 2026-12-08: 10 free AI chats before a customer adds a key
 
 **Decision.** An organization that hasn't added its own AI key gets its first 10 chats answered by Claude
@@ -177,7 +187,9 @@ would hold us responsible for it.
 
 **Decision.** Services that cost money with use (the AI, file storage such as S3 or R2) are integrations the customer
 connects. None is mandatory: the product works without storage. A "Get started" guide shows the next step until
-they are done: one slim row with a progress bar in the sidebar, which opens a panel, not a card.
+they are done: one slim row with a progress bar in the sidebar, which opens a panel, not a card. *The panel was
+replaced on 2026-12-08 by [an onboarding page](#2026-12-08-an-onboarding-page-in-the-sidebar-until-every-step-is-ticked);
+the slim row stays.*
 
 **Why.** The price is too low to carry a large customer's usage, such as 100,000 photos a month in our storage.
 

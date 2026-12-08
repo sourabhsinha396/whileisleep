@@ -164,8 +164,8 @@ claims become verified attributes.
 - With reCAPTCHA keys set, log-in and sign-up need Google's checkbox (`apps/accounts/captcha.py`). While Google can't
   be reached nobody gets in, and after five calls without an answer no request waits for it.
 - Logging in with Google (`apps/accounts/google.py`) makes the account when there is none. With a password account of
-  the same email it is linked, and that password and its logins end, as nobody checked whose email it was. Only for a
-  mailbox that Google runs, and never for a superuser, who keep the password.
+  the same email it is linked, and that password and its logins end, as nobody checked whose email it was. Staff and
+  superusers keep theirs, and are linked only for a mailbox that Google runs.
 - A forgotten password (`apps/accounts/passwords.py`) is a link by email, good once and for an hour. Using it ends all
   logins. The answer never says who has an account, and the link's secret is after its `#`, so no server logs it.
 - `SIGNUP_ENABLED=false` closes account creation on a private installation.

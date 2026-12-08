@@ -224,16 +224,22 @@ def create(email: str, claims: dict):
 
 
 def link(user, claims: dict):
-    """An account with this email exists. Nobody checked whose email it is when it was made, so its
-    password may be someone else's, waiting for the owner to arrive: the password and the logins
-    made with it end here, and the owner goes on with Google."""
+    """An account with this email exists: they go on with Google. Nobody checked whose email it was
+    when it was made, so its password may be someone else's, waiting for the owner to arrive: the
+    password and the logins made with it end here. They can choose a new one by email."""
     active(user)
     profile, _ = Profile.objects.get_or_create(user=user)
-    # Someone who runs the server keeps their password, for the admin.
-    if user.is_staff or user.is_superuser or profile.google_id or not owns_email(claims):
+    if profile.google_id:
+        raise Refused("google_use_password")
+    runs_the_server = user.is_staff or user.is_superuser
+    # The most powerful accounts need Google to be sure whose mailbox it is now.
+    if runs_the_server and not owns_email(claims):
         raise Refused("google_use_password")
     profile.google_id = claims["sub"]
     profile.save(update_fields=["google_id"])
+    if runs_the_server:
+        # They keep their password, for the admin.
+        return user
     user.set_unusable_password()
     user.save(update_fields=["password"])
     AuthToken.objects.filter(user=user).delete()

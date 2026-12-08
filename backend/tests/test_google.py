@@ -204,23 +204,36 @@ def test_a_password_account_is_linked_and_its_password_ends(google):
     assert Api().post("/auth/login", old).status_code == 401
 
 
-def test_a_company_mailbox_at_google_is_linked(google):
+@pytest.mark.parametrize("extra", [{"hd": "company.com"}, {}], ids=["at google", "elsewhere"])
+def test_a_password_account_of_any_mailbox_is_linked(google, extra):
     user = UserFactory(email="ana@company.com")
-    google.claims |= {"email": "ana@company.com", "hd": "company.com"}
+    google.claims |= {"email": "ana@company.com"} | extra
     token_of(log_in(google)[0])
-    assert Profile.objects.get(user=user).google_id == "1001"
+    user.refresh_from_db()
+    assert user.profile.google_id == "1001"
+    assert not user.has_usable_password()
 
 
-@pytest.mark.parametrize("who", ["mailbox elsewhere", "superuser", "other google account"])
-def test_accounts_that_keep_their_password(google, who):
+@pytest.mark.parametrize("role", ["is_staff", "is_superuser"])
+def test_who_runs_the_server_is_linked_and_keeps_the_password(google, role):
     user = UserFactory(email="ana@gmail.com")
-    if who == "mailbox elsewhere":
-        User.objects.update(email="ana@elsewhere.com", username="ana@elsewhere.com")
-        google.claims["email"] = "ana@elsewhere.com"
-    elif who == "superuser":
-        User.objects.update(is_superuser=True)
-    else:
+    User.objects.update(**{role: True})
+    AuthTokenFactory(user=user)
+    token_of(log_in(google)[0])
+    user.refresh_from_db()
+    assert user.profile.google_id == "1001"
+    assert user.check_password("password123")
+    assert AuthToken.objects.filter(user=user).count() == 2
+
+
+@pytest.mark.parametrize("who", ["is_staff", "is_superuser", "other google account"])
+def test_accounts_that_arent_linked(google, who):
+    user = UserFactory(email="ana@elsewhere.com")
+    google.claims["email"] = "ana@elsewhere.com"
+    if who == "other google account":
         Profile.objects.create(user=user, google_id="9")
+    else:
+        User.objects.update(**{who: True})
     assert refused(log_in(google)[1]) == "google_use_password"
     user.refresh_from_db()
     assert user.check_password("password123")

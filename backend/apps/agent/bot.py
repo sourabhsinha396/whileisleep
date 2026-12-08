@@ -31,7 +31,7 @@ from apps.conversations.services import add_message, request_human
 from apps.knowledge.models import Article
 from apps.knowledge.search import passages, search
 
-from . import a2ui, cards, choices, forms, http_tools, mcp_tools, vision
+from . import a2ui, cards, choices, forms, http_tools, mcp_tools, memory, vision
 from .llm import Chain
 from .models import Playbook, Rule, Tool, Turn
 from .providers import ProviderError, parse_arguments
@@ -72,6 +72,14 @@ REPLY_SCHEMA = {
         "form": forms.FORM_SCHEMA,
         "cards": cards.CARDS_SCHEMA,
         "choices": choices.CHOICES_SCHEMA,
+        "state_note": {
+            "type": "string",
+            "description": (
+                "A short note to your future self for later messages in this conversation: what's now "
+                "established and what's still open. It replaces your previous note and the visitor never "
+                "sees it. Leave it out if there's nothing worth carrying over."
+            ),
+        },
     },
     "required": ["reply", "article_ids", "offer_human"],
 }
@@ -348,13 +356,19 @@ def known_attributes(conversation: Conversation) -> list[str]:
     return facts
 
 
-def system_prompt(workspace, playbooks=(), instruction: str = "", facts: list[str] = (), found=()) -> str:
+def system_prompt(
+    workspace, playbooks=(), instruction: str = "", facts: list[str] = (), found=(), memory_block: str = ""
+) -> str:
     """The whole system prompt, ordered from what never changes to what changes every message.
 
     Providers cache a prompt by its beginning, so the parts shared by every conversation in
     the workspace come first (base prompt, the business's instructions, playbooks), then
-    what is true for this conversation (facts), then what belongs to this one message (help
-    center passages, a rule's instruction).
+    what is true for this conversation (facts, working memory), then what belongs to this one
+    message (help center passages, a rule's instruction).
+
+    `memory_block` is the conversation's working memory (apps.agent.memory): per-conversation
+    state that changes every message, so run_agent passes it only in the full prompt and keeps
+    it out of the cached-prefix length.
     """
     extra = []
     if workspace.ai_instructions:
@@ -367,6 +381,8 @@ def system_prompt(workspace, playbooks=(), instruction: str = "", facts: list[st
         )
     if facts:
         extra.append("## About this conversation\n" + "\n".join(f"- {fact}" for fact in facts))
+    if memory_block:
+        extra.append(memory_block)
     if found:
         listing = "\n\n".join(f"[article {p.article_id}] {p.label}\n{p.text}" for p in found)
         extra.append(
@@ -428,6 +444,8 @@ def final_answer(arguments: dict, results: dict, known: str) -> dict:
         "form": forms.normalize(arguments.get("form")),
         "cards": cards.normalize(arguments.get("cards"), results),
         "choices": choices.normalize(arguments.get("choices"), known),
+        # Kept for the conversation's working memory, never shown to the visitor.
+        "state_note": str(arguments.get("state_note") or ""),
     }
 
 
@@ -452,13 +470,18 @@ def run_agent(
     playbooks = list(Playbook.objects.filter(workspace=workspace, enabled=True))
     definitions = tool_definitions(list(tools.values()), with_playbooks=bool(playbooks))
     found = prefetch(conversation, attachments.without_notes(history[-1]["content"]), recorder)
-    prompt = system_prompt(workspace, playbooks, instruction, conversation_facts(conversation), found)
-    # Only the start of the prompt is the same in every conversation; see system_prompt.
+    memory_block = memory.render(conversation)
+    prompt = system_prompt(workspace, playbooks, instruction, conversation_facts(conversation), found, memory_block)
+    # Only the start of the prompt is the same in every conversation; the working memory is
+    # per-conversation state that changes every message, so it is left out of the cached length.
     shared = len(system_prompt(workspace, playbooks))
     messages: list[dict] = [{"role": "system", "content": prompt, "cached": shared}, *vision.show(history)]
     chain = Chain(workspace.organization.llm_choices)
     trace: list[str] = []
     results: dict = {}
+    # This pass's additions to the conversation's working memory.
+    gathered: list[dict] = []
+    read_playbook_title: str | None = None
     result = None
 
     for _ in range(MAX_STEPS):
@@ -504,6 +527,13 @@ def run_agent(
                 content, is_error = call_tool(conversation, tools, name, arguments)
                 recorder.tool(name, arguments, content, is_error, started)
                 trace.append(f"{name}({json.dumps(arguments, ensure_ascii=False)}) → {content[:300]}")
+                if not is_error:
+                    if name == PLAYBOOK_TOOL:
+                        # The loaded playbook stays in force across turns (apps.agent.memory).
+                        read_playbook_title = str(arguments.get("title", "")).strip() or read_playbook_title
+                    else:
+                        # Remembered so the next message doesn't re-call the same tool.
+                        gathered.append({"name": name, "arguments": arguments, "result": content})
                 data = cards.parse(content) if name in tools and not is_error else None
                 if data is not None:
                     label = f"r{len(results) + 1}"
@@ -525,6 +555,8 @@ def run_agent(
         add_message(conversation, Message.Sender.SYSTEM, "Bot looked up:\n" + "\n".join(trace), is_note=True)
     if result is None or not result["reply"]:
         return None
+    # Carry what this pass learned to the visitor's next message.
+    memory.update(conversation, gathered, read_playbook_title, result.get("state_note", ""))
     return result
 
 

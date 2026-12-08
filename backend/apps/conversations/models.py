@@ -87,6 +87,11 @@ class Conversation(models.Model):
     # What we learned in this conversation (order_number, topic), same shape as
     # Visitor.attributes.
     attributes = models.JSONField(default=dict, blank=True)
+    # The AI agent's working memory for this conversation: tool results it has already
+    # gathered, the playbook it loaded, and its note on where things stand. Bounded and fed
+    # back into each reply so a multi-step task carries across turns. See apps.agent.memory.
+    # A new conversation starts empty, so an idle visitor's next message begins fresh.
+    agent_memory = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_message_at = models.DateTimeField(default=timezone.now)
 

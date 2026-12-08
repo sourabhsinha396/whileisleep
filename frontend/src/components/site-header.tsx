@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GithubLink } from "@/components/github-link";
 import { Logo, ThemeToggle } from "@/components/ui";
 
-const link = "hidden rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:block";
+const link = "hidden rounded-full px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block";
 
 /** Over the public pages, except the homepage, which has its own. */
 export function SiteHeader() {
@@ -22,7 +22,7 @@ export function SiteHeader() {
         <ThemeToggle />
         <Link
           href="/login"
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
         >
           Log in
         </Link>

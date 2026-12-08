@@ -18,10 +18,10 @@ export default function PricingPage() {
 
       <main className="px-4 pt-8 pb-20 sm:px-6 lg:pt-14">
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
-            Pay for the inbox, <span className="text-primary-text">not for every answer</span>
+          <h1 className="text-[2.5rem] leading-[1.05] font-normal tracking-[-0.045em] text-balance sm:text-5xl">
+            Pay for the inbox, <span className="block text-[var(--ink-quiet)]">not for every answer.</span>
           </h1>
-          <p className="mt-5 text-lg text-muted-foreground">
+          <p className="mt-5 text-[17px] leading-relaxed text-muted-foreground">
             Your AI runs on your own key, at your provider&apos;s price. Host it yourself for free, or let us run it.
           </p>
         </div>
@@ -31,14 +31,14 @@ export default function PricingPage() {
         </div>
 
         <section aria-labelledby="questions" className="mx-auto mt-20 max-w-2xl">
-          <h2 id="questions" className="text-2xl font-bold tracking-tight">
+          <h2 id="questions" className="text-[1.6rem] leading-[1.2] font-normal tracking-[-0.035em]">
             Questions
           </h2>
           <dl className="mt-6 divide-y border-y">
             {PRICING_QUESTIONS.map(({ q, a }) => (
               <div key={q} className="py-5">
-                <dt className="font-semibold">{q}</dt>
-                <dd className="mt-1.5 text-muted-foreground">{a}</dd>
+                <dt className="text-[15px] font-medium">{q}</dt>
+                <dd className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{a}</dd>
               </div>
             ))}
           </dl>

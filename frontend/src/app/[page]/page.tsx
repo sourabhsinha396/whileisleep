@@ -31,10 +31,12 @@ export default async function SitePage(props: Props) {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-8 pb-20 sm:px-6 lg:pt-14">
-        <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">{page.title}</h1>
-        <p className="mt-5 text-lg text-muted-foreground">{page.intro}</p>
+        <h1 className="text-[2.5rem] leading-[1.05] font-normal tracking-[-0.045em] text-balance sm:text-5xl">{page.title}</h1>
+        <p className="mt-5 text-[17px] leading-relaxed text-muted-foreground">{page.intro}</p>
         {page.updated && <p className="mt-3 text-sm text-muted-foreground">Last updated {page.updated}</p>}
-        <DocMarkdown>{page.body(by)}</DocMarkdown>
+        <div className="site-text">
+          <DocMarkdown>{page.body(by)}</DocMarkdown>
+        </div>
       </main>
       <SiteFooter />
     </div>

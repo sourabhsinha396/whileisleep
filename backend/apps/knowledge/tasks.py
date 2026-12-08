@@ -30,3 +30,12 @@ def embed_passages(workspace_id: int) -> int:
     from .embedding import embed_workspace
 
     return embed_workspace(workspace_id)
+
+
+@shared_task
+def import_website(workspace_id: int, url: str) -> dict:
+    """Help articles from a website (apps.knowledge.website). On the queue of jobs that wait on
+    outside services (settings.CELERY_TASK_ROUTES)."""
+    from .website import import_website as run
+
+    return run(workspace_id, url)

@@ -258,6 +258,8 @@ export interface Article {
   title: string;
   body: string;
   published: boolean;
+  /** The page it was imported from, if any. */
+  source_url: string;
   updated_at: string;
 }
 

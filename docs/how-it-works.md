@@ -33,6 +33,11 @@ The technical reference: integration, security and internals. For what the produ
   as well as words. An organization with only Anthropic keys searches by words: Anthropic has no embeddings.
   A failed or missing embedding never blocks search; the next search queues the job again.
   Written in a small visual editor and stored as Markdown; the AI reads a picture's description.
+  **Import from website**: a Celery job reads the pages under an address (same site, same path, robots.txt
+  respected, through `outbound` like tools, capped by `KNOWLEDGE_IMPORT_MAX_PAGES` and
+  `KNOWLEDGE_IMPORT_SECONDS`) and turns each page's main part into a Markdown article with Python's own
+  HTML parser. `Article.source_url` makes a new import update instead of copy; an article edited by hand
+  (`edited_by_hand`) is left alone. Progress lives in the cache for a day.
 - **Images**: the workspace's logo and teammates' photos, in the server's S3-compatible bucket, and article pictures,
   in the customer's own. Every upload is checked and saved again as an image, in folders:
   `workspaces/<id>/logo`, `workspaces/<id>/articles/<article id>` and `users/<id>/photo`.

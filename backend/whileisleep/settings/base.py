@@ -143,6 +143,10 @@ KNOWLEDGE_BUDGET_CHARS = 5000
 # A help center whose text is at most this long is given to the AI whole, in the cached part of
 # its prompt, instead of searched: nothing can be missed. About 8,000 tokens.
 KNOWLEDGE_WHOLE_CHARS = 30000
+# Importing articles from a website (apps.knowledge.website): at most this many pages, for at most
+# this long.
+KNOWLEDGE_IMPORT_MAX_PAGES = 100
+KNOWLEDGE_IMPORT_SECONDS = 600
 
 # A visitor writing after this long a silence starts a new conversation (old ones stay in
 # the inbox but stop feeding the AI).
@@ -200,6 +204,7 @@ CELERY_TASK_ROUTES = {
     "apps.accounts.tasks.*": {"queue": "integrations"},
     # Help center passages wait on the organization's embeddings provider.
     "apps.knowledge.tasks.embed_passages": {"queue": "integrations"},
+    "apps.knowledge.tasks.import_website": {"queue": "integrations"},
 }
 # How many of that worker's threads may be sending events at once; the rest are for replies coming
 # in and for the dashboard. Half of its --concurrency.

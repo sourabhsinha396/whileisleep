@@ -1,18 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { Plus } from "lucide-react";
+import { Globe, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { ArticleEditor } from "@/components/article-editor";
 import { Button, ErrorText, Field, inputClass, PageHeader } from "@/components/ui";
+import { WebsiteImport } from "@/components/website-import";
 import { useWorkspace } from "@/components/workspace-context";
 import { api, type Article, upload } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { usePoll } from "@/lib/use-poll";
 
-type Draft = Pick<Article, "title" | "body" | "published"> & { id?: number };
+type Draft = Pick<Article, "title" | "body" | "published"> & { id?: number; source_url?: string };
 
 export default function KnowledgePage() {
   return (
@@ -35,6 +36,7 @@ function Knowledge() {
   // Changes when another article is opened, so the editor starts over with its text.
   const [opened, setOpened] = useState(0);
   const [error, setError] = useState("");
+  const [importing, setImporting] = useState(false);
 
   function open(next: Draft) {
     setDraft(next);
@@ -80,10 +82,14 @@ function Knowledge() {
   return (
     <>
       <PageHeader title="Knowledge base" docs="knowledge-base" description="Articles show in the widget's Help tab, and the AI agent searches them to answer questions.">
+        <Button variant="secondary" onClick={() => setImporting(true)}>
+          <Globe size={16} /> Import from website
+        </Button>
         <Button onClick={() => open({ title: "", body: "", published: true })}>
           <Plus size={16} /> New article
         </Button>
       </PageHeader>
+      <WebsiteImport base={base} open={importing} onClose={() => setImporting(false)} onArticles={reload} />
       <div className="grid grid-cols-[320px_1fr] gap-6 p-8">
         <div className="space-y-2">
           {(data ?? []).map((a) => (
@@ -97,7 +103,8 @@ function Knowledge() {
             >
               <span className="block font-medium">{a.title}</span>
               <span className="text-xs text-muted-foreground">
-                {a.published ? "Published" : "Draft"} · updated {timeAgo(a.updated_at)}
+                {a.published ? "Published" : "Draft"}
+                {a.source_url ? " · from your website" : ""} · updated {timeAgo(a.updated_at)}
               </span>
             </button>
           ))}
@@ -105,6 +112,15 @@ function Knowledge() {
         </div>
         {draft ? (
           <div className="space-y-4 rounded-lg border bg-surface p-6 shadow-sm">
+            {draft.source_url && (
+              <p className="text-xs text-muted-foreground">
+                Imported from{" "}
+                <a className="font-medium text-primary-text hover:underline" href={draft.source_url} target="_blank" rel="noreferrer">
+                  {draft.source_url.replace(/^https?:\/\//, "")}
+                </a>
+                . Once you save a change here, importing again leaves this article as you wrote it.
+              </p>
+            )}
             <Field label="Title">
               <input className={inputClass} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
             </Field>

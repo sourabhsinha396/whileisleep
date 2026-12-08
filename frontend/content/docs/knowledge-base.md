@@ -13,6 +13,15 @@ Articles do two jobs: visitors read them in the widget's **Help** tab, and the A
 2. Give it the title a customer would search for, like "How long does shipping take?".
 3. Write the body, and save it as published. Drafts are not shown, and the AI doesn't read them.
 
+## Import from your website
+
+Already have help pages? Click **Import from website** and give the address of your help section, like `https://example.com/help`. Each page under that address, up to 100, becomes a published article. Menus, footers and pictures are left out.
+
+- **Import again** whenever your site changes. Pages already imported are updated, not added twice.
+- **Your edits are kept.** Once you change an imported article here, a new import leaves it as you wrote it.
+- **Pages your robots.txt blocks are skipped.**
+- **Some sites build their pages in the browser** with JavaScript. They have no text to read, and the import says so; add those articles by hand.
+
 ## Write so that the AI finds it
 
 A small help center, up to about 30,000 characters, is read whole by the AI before every answer, so nothing in it is missed. A bigger one is split into passages at their headings, and the AI gets the passages that fit the question. It searches with the visitor's words and with the question rewritten in full, so follow-ups like "and for Europe?" and other wordings still find the right page.

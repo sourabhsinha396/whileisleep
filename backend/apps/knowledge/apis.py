@@ -12,6 +12,7 @@ from apps.workspaces.services import member_workspace
 from whileisleep import images
 from whileisleep.folders import article_image
 
+from . import website
 from .models import Article, ArticleImage
 
 router = Router(tags=["knowledge"], auth=token_auth)
@@ -28,6 +29,8 @@ class ArticleOut(Schema):
     title: str
     body: str
     published: bool
+    # The page it was imported from, if any (apps.knowledge.website).
+    source_url: str
     updated_at: datetime
 
 
@@ -45,11 +48,43 @@ def create(request, workspace_id: int, payload: ArticleIn):
     return Article.objects.create(workspace=member_workspace(request.auth, workspace_id), **payload.dict())
 
 
+# Before the /articles/{article_id} routes, which would otherwise take "import" for an id.
+class ImportIn(Schema):
+    url: str = Field(min_length=4, max_length=1000)
+
+
+class ImportOut(Schema):
+    status: str  # "none", "running", "done" or "failed"
+    url: str = ""
+    pages: int = 0
+    created: int = 0
+    updated: int = 0
+    error: str = ""
+
+
+@router.get("/workspaces/{workspace_id}/articles/import", response=ImportOut)
+def import_status(request, workspace_id: int):
+    """The latest website import, while it runs and for a day after."""
+    return website.status(member_workspace(request.auth, workspace_id).id) or {"status": "none"}
+
+
+@router.post("/workspaces/{workspace_id}/articles/import", response=ImportOut)
+def import_website(request, workspace_id: int, payload: ImportIn):
+    """Reads the pages under an address into articles, in the background."""
+    workspace = member_workspace(request.auth, workspace_id)
+    try:
+        return website.start(workspace.id, payload.url)
+    except ValueError as error:
+        raise HttpError(400, str(error)) from error
+
+
 @router.put("/workspaces/{workspace_id}/articles/{article_id}", response=ArticleOut)
 def update(request, workspace_id: int, article_id: int, payload: ArticleIn):
     article = get_object_or_404(Article, pk=article_id, workspace=member_workspace(request.auth, workspace_id))
     for field, value in payload.dict().items():
         setattr(article, field, value)
+    # An imported article the team changed keeps their words: a new import leaves it alone.
+    article.edited_by_hand = bool(article.source_url)
     article.save()
     return article
 

@@ -22,6 +22,10 @@ class Article(models.Model):
     title = models.CharField(max_length=200)
     body = models.TextField(help_text="Markdown")
     published = models.BooleanField(default=True)
+    # The page it was imported from (apps.knowledge.website); a new import refreshes it from there,
+    # unless the team has since changed it in the editor.
+    source_url = models.CharField(max_length=1000, blank=True, default="")
+    edited_by_hand = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,146 +1,172 @@
 "use client";
 
-import { ArrowRight, BookOpen, Bot, Inbox, Zap } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { GithubLink } from "@/components/github-link";
-import { HeroVisual } from "@/components/landing/hero-visual";
+import { AnswerTrend } from "@/components/landing/answer-trend";
+import { Cost } from "@/components/landing/cost";
 import { Demo } from "@/components/landing/demo";
 import { Faq } from "@/components/landing/faq";
+import { HeroVisual } from "@/components/landing/hero-visual";
 import { PricingPlans } from "@/components/landing/pricing-plans";
-import { FlickeringGrid } from "@/components/magicui/flickering-grid";
-import { ShineBorder } from "@/components/magicui/shine-border";
+import { Tiles } from "@/components/landing/tiles";
 import { Logo, ThemeToggle } from "@/components/ui";
 import { isSignedIn } from "@/lib/api";
-
-const FEATURES = [
-  { icon: Bot, title: "Answers from your data", text: "Help articles, your own APIs and plain-language playbooks. It looks things up instead of guessing." },
-  { icon: Zap, title: "Rules that run first", text: "Exact replies, tags and hand-offs by intent, keywords or page, before the AI says a word." },
-  { icon: Inbox, title: "One inbox for the rest", text: "Live visitors, conversations and internal notes. Take over any chat, hand it back when you're done." },
-  { icon: BookOpen, title: "A help center in the widget", text: "Visitors find answers themselves, and the agent searches the same articles." },
-];
+import { CLOUD_PRICE } from "@/lib/pricing";
 
 const noSubscribe = () => () => {};
 
-const cta = "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors";
+const navLink = "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-/** `footer` is rendered on the server. */
-export function Home({ footer }: { footer: React.ReactNode }) {
+/**
+ * The homepage, in few words: the inbox at night, the share it answers growing, the agent at work,
+ * the pieces running live, and what it costs. Each part is a sheet on a grey ground.
+ * `footer` is rendered on the server; `origin` is where the widget is served from.
+ */
+export function Home({ footer, origin }: { footer: React.ReactNode; origin: string }) {
   // The hint lives in localStorage: the server renders signed out, the client reads it after hydration.
   const signedIn = useSyncExternalStore(noSubscribe, isSignedIn, () => false);
   const [handoff, setHandoff] = useState(false);
+  const start = signedIn ? "/app" : "/login";
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 sm:px-6">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <a href="#demo" className="hidden rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:block">
-            Try the demo
+    <div className="min-h-screen overflow-x-hidden bg-[var(--ground)]">
+      <header className="mx-auto flex max-w-[88rem] items-center gap-6 px-5 py-3.5 sm:px-7">
+        <Logo blink />
+        <nav className="hidden items-center sm:flex">
+          <a href="#demo" className={navLink}>
+            Demo
           </a>
-          <Link href="/pricing" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <Link href="/pricing" className={navLink}>
             Pricing
           </Link>
-          <Link href="/docs" className="hidden rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:block">
+          <Link href="/docs" className={navLink}>
             Docs
           </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-1.5">
           <GithubLink />
           <ThemeToggle />
-          <Link href={signedIn ? "/app" : "/login"} className={`${cta} bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover`}>
-            {signedIn ? "Open inbox" : "Log in"}
+          {!signedIn && (
+            <Link href="/login" className={`hidden sm:block ${navLink}`}>
+              Log in
+            </Link>
+          )}
+          <Link href={start} className="btn btn-ink h-8 px-3 text-[13px]">
+            {signedIn ? "Open inbox" : "Start free"} <ArrowRight size={14} />
           </Link>
-        </nav>
+        </div>
       </header>
 
-      <main>
+      <main className="space-y-2 px-2 pb-2 sm:space-y-3 sm:px-3 sm:pb-3">
         {/* Hero */}
-        <section className="relative isolate">
-          <FlickeringGrid
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-20 bottom-0 -z-10 !h-auto [mask-image:radial-gradient(ellipse_90%_38%_at_50%_72%,black_50%,transparent)] lg:[mask-image:radial-gradient(ellipse_50%_62%_at_75%_54%,black_40%,transparent)] motion-reduce:hidden"
-            color="rgb(38, 120, 220)"
-            squareSize={4}
-            gridGap={6}
-            flickerChance={0.12}
-            maxOpacity={0.35}
-          />
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-8 pb-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:pt-14">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-success" /> Open source · Bring your own LLM
-              </p>
-              <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                AI answers.
-                <span className="block text-primary-text">While you sleep.</span>
-              </h1>
-              <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-                We answer from your APIs, MCP, and other data sources, only waking you for chats that need a human.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={signedIn ? "/app" : "/login"} className={`${cta} bg-primary text-primary-foreground hover:bg-primary-hover`}>
-                  {signedIn ? "Open your inbox" : "Start for free"} <ArrowRight size={16} />
-                </Link>
-                <a href="#demo" className={`${cta} border bg-surface hover:bg-muted`}>
-                  Try it yourself
-                </a>
-              </div>
+        <Sheet className="overflow-hidden pt-16 sm:pt-24">
+          <div className="mx-auto max-w-4xl px-5 text-center">
+            <h1 className="word-in mt-7 text-[2.75rem] leading-[1.02] font-normal tracking-[-0.055em] text-balance sm:text-6xl lg:text-[4.25rem]">
+              Support chat that answers
+              <span className="block text-[var(--ink-quiet)]">
+                while you <span className="halftone">sleep</span>.
+              </span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-lg text-[17px] leading-relaxed text-muted-foreground">
+              One account for every site you&apos;ve shipped. The AI answers using your rules, and wakes you only when it
+              should.
+            </p>
+            <div className="mt-8 flex justify-center gap-2.5">
+              <Link href={start} className="btn btn-ink">
+                {signedIn ? "Open your inbox" : "Start free"}
+              </Link>
+              <a href="#demo" className="btn btn-plain">
+                Try it live <ArrowDown size={14} />
+              </a>
             </div>
-            <div className="relative rounded-2xl">
+            <p className="mt-4 text-[13px] text-muted-foreground">
+              ${CLOUD_PRICE.yearlyPerMonth} a month for all your sites. 14 days free, no card. Open source.
+            </p>
+          </div>
+
+          {/* The product, mounted on the ground */}
+          <div className="mx-auto mt-14 max-w-6xl px-3 sm:mt-20 sm:px-8">
+            <div className="rounded-t-[22px] bg-[var(--ground)] p-2 pb-0 ring-1 ring-black/[0.04] sm:p-3 sm:pb-0 dark:ring-white/[0.05]">
               <HeroVisual handoff={handoff} />
-              <ShineBorder className="opacity-50" duration={24} shineColor="#7cb4f0" />
             </div>
           </div>
-        </section>
+        </Sheet>
 
-        {/* Interactive demo */}
-        <section id="demo" className="scroll-mt-6 border-y bg-muted/40">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-            <div className="mb-8 max-w-2xl">
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Now you be the customer</h2>
-              <p className="mt-3 text-muted-foreground">
-                Pick a question or type your own, and see what the agent does with it: rules, playbooks, your APIs, your
-                articles. Ask for a human and see what lands in your inbox.
-              </p>
-            </div>
+        <Sheet>
+          <Title first="Fewer chats for you," second="every week." />
+          <div className="mx-auto mt-14 max-w-5xl">
+            <AnswerTrend />
+          </div>
+        </Sheet>
+
+        <Sheet id="demo">
+          <Title first="Be the customer." second="Watch the way it takes." />
+          <div className="mt-12">
             <Demo onHandoff={setHandoff} />
           </div>
-        </section>
+        </Sheet>
 
-        {/* Features */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <h2 className="max-w-xl text-3xl font-bold tracking-tight">Everything a support inbox needs</h2>
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-2xl border bg-surface p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary-text">
-                  <Icon size={19} />
-                </span>
-                <h3 className="mt-4 font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Sheet>
+          <Title first="Everything it does," second="running live." />
+          <div className="mt-12">
+            <Tiles origin={origin} />
+          </div>
+        </Sheet>
 
-        {/* Pricing */}
-        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-6 border-y bg-muted/40">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-            <div className="mx-auto mb-10 max-w-2xl text-center">
-              <h2 id="pricing-title" className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-                Pay for the inbox, not for every answer
-              </h2>
-              <p className="mt-3 text-balance text-muted-foreground">
-                Your AI runs on your own key, at your provider&apos;s price. Host it yourself for free, or let us run it.
-              </p>
-            </div>
+        <Sheet>
+          <Title first="Pay for the inbox," second="not for every answer." />
+          <div className="mx-auto mt-12 max-w-3xl">
+            <Cost />
+          </div>
+        </Sheet>
+
+        <Sheet id="pricing">
+          <Title first="One plan." second="Every site you run." />
+          <div className="mt-12">
             <PricingPlans heading="h3" />
           </div>
-        </section>
+        </Sheet>
 
-        <Faq />
+        <Sheet>
+          <Faq />
+        </Sheet>
+
+        <Sheet>
+          <div className="text-center">
+            <Title first="Set it up tonight." second="Sleep through it." />
+            <div className="mt-8 flex justify-center gap-2.5">
+              <Link href={start} className="btn btn-ink">
+                {signedIn ? "Open your inbox" : "Start free"}
+              </Link>
+              <Link href="/docs" className="btn btn-plain">
+                Read the docs
+              </Link>
+            </div>
+          </div>
+        </Sheet>
       </main>
 
       {footer}
     </div>
+  );
+}
+
+function Sheet({ id, className = "py-20 sm:py-28", children }: { id?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className={`mx-auto max-w-[88rem] scroll-mt-3 rounded-[20px] bg-[var(--sheet)] ring-1 ring-black/[0.04] dark:ring-white/[0.05] ${className}`}>
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">{children}</div>
+    </section>
+  );
+}
+
+/** Two lines, the second quieter. */
+function Title({ first, second }: { first: string; second: string }) {
+  return (
+    <h2 className="text-center text-[2.25rem] leading-[1.05] font-normal tracking-[-0.045em] text-balance sm:text-5xl">
+      {first}
+      <span className="block text-[var(--ink-quiet)]">{second}</span>
+    </h2>
   );
 }

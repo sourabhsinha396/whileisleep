@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteChat } from "@/components/site-chat";
 import "./globals.css";
 
-const sans = Plus_Jakarta_Sans({ variable: "--font-sans-family", subsets: ["latin"] });
+const sans = Inter({ variable: "--font-sans-family", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {

@@ -31,6 +31,18 @@ export const HOME_QUESTIONS: Question[] = [
     a: "Paste one script tag. The chat, the help center and your colors come with it, and you change them from the dashboard afterwards.",
   },
   {
+    q: "I run several sites. Do I pay for each?",
+    a: "No. Each site gets its own workspace, with its own chat, help center, rules and inbox, and all of them share one AI key and one bill.",
+  },
+  {
+    q: "Can my AI coding tool install it?",
+    a: "Yes. The install page gives you the tag and a ready prompt to paste into your coding assistant, with your key filled in.",
+  },
+  {
+    q: "Do I have to write the help articles myself?",
+    a: "No. Give it your site's address and it reads your help pages and FAQ into articles. Run it again when the site changes; articles you edited by hand stay as they are.",
+  },
+  {
     q: "Where do the answers come from?",
     a: "Your help articles, your playbooks, and the tools you connect: your own HTTP APIs or MCP servers. MCP tools arrive switched off, so the agent only uses the ones you turn on.",
   },

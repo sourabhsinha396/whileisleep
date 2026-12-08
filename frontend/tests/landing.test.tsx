@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Cost } from "@/components/landing/cost";
 import { Faq } from "@/components/landing/faq";
 import { PricingPlans } from "@/components/landing/pricing-plans";
-import { FlickeringGrid } from "@/components/magicui/flickering-grid";
+import { RollingNumber } from "@/components/landing/rolling-number";
+import { Tiles } from "@/components/landing/tiles";
+import { LogoMark } from "@/components/ui";
 import { SiteHeader } from "@/components/site-header";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { HOME_QUESTIONS, PRICING_QUESTIONS } from "@/lib/faq";
@@ -42,8 +45,15 @@ describe("pricing plans", () => {
 });
 
 describe("hero decoration", () => {
-  it("renders on the server", () => {
-    expect(render(<FlickeringGrid aria-hidden />).querySelector("[aria-hidden] canvas")).not.toBeNull();
+  it("rolls numbers digit by digit, and reads them out whole", () => {
+    const number = render(<RollingNumber value="$1,204" />);
+    expect(number.querySelector(".sr-only")?.textContent).toBe("$1,204");
+    expect(number.querySelectorAll("[aria-hidden] > span > span").length).toBe(40);
+  });
+
+  it("blinks the logo only where asked", () => {
+    expect(render(<LogoMark blink />).querySelectorAll(".logo-eye")).toHaveLength(2);
+    expect(render(<LogoMark />).querySelectorAll(".logo-eye")).toHaveLength(0);
   });
 
   it("never takes clicks from the inbox under it, and stands still for reduced motion", () => {
@@ -57,4 +67,28 @@ it("links to the source code from the header, with a name for the logo", () => {
   const link = render(<SiteHeader />).querySelector("a[href='https://github.com/sourabhsinha396/whileisleep']");
   expect(link?.getAttribute("aria-label")).toBe("whileisleep on GitHub");
   expect(link?.querySelector("svg")).not.toBeNull();
+});
+
+describe("homepage tiles", () => {
+  it("show the install tag for this installation", () => {
+    expect(render(<Tiles origin="https://chat.example.com" />).querySelector("code")?.textContent).toBe(
+      '<script src="https://chat.example.com/widget.js" data-workspace="YOUR_KEY" async></script>',
+    );
+  });
+
+  it("are named in a few words each", () => {
+    const names = [...render(<Tiles origin="" />).querySelectorAll("h3")].map((h) => h.textContent ?? "");
+    expect(names).toContain("Asks before it acts");
+    expect(names.every((name) => name.split(" ").length <= 5)).toBe(true);
+  });
+});
+
+describe("price comparison", () => {
+  it("prices 1,000 chats on 3 sites from each list price, and ours", () => {
+    const text = render(<Cost />).textContent ?? "";
+    expect(text).toContain("$3.16 with us.");
+    expect(text).toContain("Crisp, the next cheapest, costs 90× as much.");
+    // Intercom Expert $132 + 600 outcomes at $0.99; Zendesk $55 + 595 resolutions at $1.50; Tidio's 1,000 tier; Crisp $95 × 3.
+    for (const price of ["$726", "$948", "$583", "$285"]) expect(text).toContain(price);
+  });
 });

@@ -235,24 +235,24 @@ export function ErrorText({ children }: { children?: React.ReactNode }) {
  * Built for a circle: the bubble sits inside a filled primary disc. The eyes are cut out
  * (even-odd), so they show the disc color through. Keep in sync with app/icon.svg.
  */
-export function LogoMark({ className }: { className?: string }) {
+/** `blink`: the eyes close now and then (the homepage). Still for reduced motion. */
+export function LogoMark({ className, blink }: { className?: string; blink?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
       <circle cx="16" cy="16" r="16" fill="var(--primary)" />
-      <path
-        transform="translate(0 -2)"
-        fill="#fff"
-        fillRule="evenodd"
-        d="M12 11h8a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-5.5l-3.7 3c-.5.4-1.3.05-1.3-.6v-2.6A4 4 0 0 1 8 19v-4a4 4 0 0 1 4-4zM12.4 15.4a1.1 1.1 0 0 1 2.2 0v1.2a1.1 1.1 0 0 1-2.2 0zM17.4 15.4a1.1 1.1 0 0 1 2.2 0v1.2a1.1 1.1 0 0 1-2.2 0z"
-      />
+      <g transform="translate(0 -2)">
+        <path fill="#fff" d="M12 11h8a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-5.5l-3.7 3c-.5.4-1.3.05-1.3-.6v-2.6A4 4 0 0 1 8 19v-4a4 4 0 0 1 4-4z" />
+        <rect x="12.4" y="14.3" width="2.2" height="3.4" rx="1.1" fill="var(--primary)" className={clsx(blink && "logo-eye")} />
+        <rect x="17.4" y="14.3" width="2.2" height="3.4" rx="1.1" fill="var(--primary)" className={clsx(blink && "logo-eye")} />
+      </g>
     </svg>
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, blink }: { className?: string; blink?: boolean }) {
   return (
     <span className={clsx("flex items-center gap-2", className)}>
-      <LogoMark className="size-8" />
+      <LogoMark className="size-8" blink={blink} />
       <span className="text-[17px] leading-none font-bold tracking-tight">whileisleep</span>
     </span>
   );

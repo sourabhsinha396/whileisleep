@@ -11,10 +11,11 @@ export const generateMetadata = () =>
   publicMetadata({ title: "Whileisleep: Open-source AI customer support chat", absoluteTitle: true, description: DESCRIPTION, path: "/" });
 
 export default async function HomePage() {
+  const origin = await siteOrigin();
   return (
     <>
-      <StructuredData data={softwareData(DESCRIPTION, await siteOrigin())} />
-      <Home footer={<SiteFooter />} />
+      <StructuredData data={softwareData(DESCRIPTION, origin)} />
+      <Home footer={<SiteFooter />} origin={origin} />
     </>
   );
 }

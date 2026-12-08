@@ -4,67 +4,72 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Design tokens.
+  Design tokens. Quiet, neutral greys with one blue, hairline borders and soft layered shadows.
+  - background is the page; surface is what sits on it (cards, sheets); muted is a quiet panel.
   - primary is for filled backgrounds (white text on it); primary-text is for blue text,
-    lighter in dark mode so it reads on navy.
+    lighter in dark mode.
   - success / warning / danger each have a soft background for badges and notices.
 */
 :root {
-  --background: oklch(0.99 0.003 250);
-  --foreground: oklch(0.21 0.03 260);
-  --surface: oklch(1 0 0);
-  --muted: oklch(0.965 0.006 250);
-  --muted-foreground: oklch(0.5 0.02 255);
-  --border: oklch(0.92 0.008 250);
+  --background: #f6f6f7;
+  --foreground: #18181b;
+  --surface: #ffffff;
+  --muted: #f1f1f3;
+  --muted-foreground: #6e6e76;
+  --border: rgb(0 0 0 / 0.08);
 
-  --primary: oklch(0.55 0.17 252);
-  --primary-hover: oklch(0.5 0.17 254);
-  --primary-foreground: oklch(0.99 0 0);
-  --primary-soft: oklch(0.95 0.03 250);
-  --primary-text: oklch(0.55 0.17 252);
+  --primary: #2f5be6;
+  --primary-hover: #284fcc;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eef2fe;
+  --primary-text: #2f5be6;
 
-  --accent: oklch(0.8 0.15 75);
-  --accent-foreground: oklch(0.25 0.05 60);
+  --accent: #f5a524;
+  --accent-foreground: #3a2400;
 
-  --success: oklch(0.56 0.1 162);
-  --success-soft: oklch(0.96 0.03 162);
-  --warning: oklch(0.55 0.12 65);
-  --warning-soft: oklch(0.96 0.04 85);
-  --danger: oklch(0.58 0.14 22);
-  --danger-soft: oklch(0.96 0.025 22);
+  --success: #208a58;
+  --success-soft: #e9f7ef;
+  --warning: #b26a00;
+  --warning-soft: #fdf3e1;
+  --danger: #d93d42;
+  --danger-soft: #fdecec;
 
-  --ring: oklch(0.55 0.17 252);
+  --ring: #2f5be6;
   --radius: 0.75rem;
+  --elev-raised: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 6px -2px rgb(0 0 0 / 0.05);
+  --elev-float: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 12px -6px rgb(0 0 0 / 0.08), 0 20px 36px -14px rgb(0 0 0 / 0.16);
   /* Chart series, checked for colour-blind separation on each surface. */
   --series-1: #257de0;
   --series-2: #f47230;
 }
 
 .dark {
-  --background: oklch(0.17 0.025 258);
-  --foreground: oklch(0.96 0.008 250);
-  --surface: oklch(0.21 0.028 258);
-  --muted: oklch(0.25 0.028 258);
-  --muted-foreground: oklch(0.72 0.02 255);
-  --border: oklch(0.29 0.028 258);
+  --background: #0a0a0b;
+  --foreground: #f5f5f7;
+  --surface: #151517;
+  --muted: #1c1c1f;
+  --muted-foreground: #909096;
+  --border: rgb(255 255 255 / 0.09);
 
-  --primary: oklch(0.55 0.17 252);
-  --primary-hover: oklch(0.6 0.16 252);
-  --primary-foreground: oklch(0.99 0 0);
-  --primary-soft: oklch(0.28 0.06 255);
-  --primary-text: oklch(0.75 0.13 250);
+  --primary: #3b66f0;
+  --primary-hover: #4d75f5;
+  --primary-foreground: #ffffff;
+  --primary-soft: #1a2240;
+  --primary-text: #84a8ff;
 
-  --accent: oklch(0.82 0.14 78);
-  --accent-foreground: oklch(0.22 0.04 60);
+  --accent: #f5a524;
+  --accent-foreground: #2a1a00;
 
-  --success: oklch(0.74 0.1 162);
-  --success-soft: oklch(0.28 0.04 162);
-  --warning: oklch(0.8 0.12 78);
-  --warning-soft: oklch(0.28 0.045 70);
-  --danger: oklch(0.72 0.12 22);
-  --danger-soft: oklch(0.27 0.045 22);
+  --success: #45d483;
+  --success-soft: #11291c;
+  --warning: #f7b955;
+  --warning-soft: #2b2110;
+  --danger: #ff6166;
+  --danger-soft: #2e1415;
 
-  --ring: oklch(0.75 0.13 250);
+  --ring: #84a8ff;
+  --elev-raised: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5);
+  --elev-float: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 24px -8px rgb(0 0 0 / 0.8);
   --series-1: #338ced;
   --series-2: #e76624;
 }
@@ -90,6 +95,9 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
+
+  --shadow-raised: var(--elev-raised);
+  --shadow-float: var(--elev-float);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -177,10 +185,92 @@
   100% { background: transparent; box-shadow: 0 0 0 6px transparent; }
 }
 
+/*
+  The public pages: a grey ground with sheets on it, quiet ink, one blue.
+  One easing for everything that moves: quick to start, soft to land.
+*/
+:root {
+  --ground: #ececee;
+  --sheet: #fbfbfb;
+  --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ink-quiet: #8e8e93;
+}
+.dark {
+  --ground: #050506;
+  --sheet: #0f0f11;
+  --ink-quiet: #7c7c82;
+}
+/* A card's lit top edge. */
+.lit { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -1px 0 rgb(0 0 0 / 0.04); }
+.dark .lit { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); }
+/* Buttons on the public pages: ink, and plain. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.9rem;
+  border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: transform 160ms var(--ease-out), background-color 150ms, box-shadow 150ms;
+}
+.btn:active { transform: scale(0.97); }
+.btn-ink { background: #18181b; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.16); }
+.btn-ink:hover { background: #27272a; }
+.dark .btn-ink { background: #f5f5f7; color: #18181b; box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.4); }
+.dark .btn-ink:hover { background: #ffffff; }
+.btn-plain { background: var(--surface); color: var(--foreground); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 1px -1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06); }
+.btn-plain:hover { background: var(--muted); }
+.dark .btn-plain { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12); }
+/* The quiet word in a headline, printed as fine dots of the accent. */
+.halftone {
+  color: transparent;
+  background-image: radial-gradient(circle, var(--primary) 1.2px, transparent 1.55px), linear-gradient(color-mix(in oklch, var(--primary) 42%, transparent), color-mix(in oklch, var(--primary) 42%, transparent));
+  background-size: 4px 4px, 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.dark .halftone {
+  background-image: radial-gradient(circle, var(--primary-text) 1.2px, transparent 1.55px), linear-gradient(color-mix(in oklch, var(--primary-text) 62%, transparent), color-mix(in oklch, var(--primary-text) 62%, transparent));
+}
+/* Words that arrive: out of a little blur. */
+.word-in { animation: word-in 600ms var(--ease-out) both; }
+@keyframes word-in { from { opacity: 0; filter: blur(4px); } }
+/* The logo's eyes blink now and then: the bot is the one awake. */
+.logo-eye { transform-box: fill-box; transform-origin: center; animation: logo-blink 7s ease-in-out infinite; }
+@keyframes logo-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.import-row { animation: land-in 0.35s ease-out both; animation-delay: var(--delay, 0s); }
+/* The demo's route map: a current runs along the legs the question took. */
+.route-flow { stroke-dasharray: 4 6; animation: route-flow 0.9s linear infinite; }
+@keyframes route-flow { to { stroke-dashoffset: -10; } }
+
+/* A quiet range slider: a hairline track filled in ink up to a white knob. Set --fill (0-100%). */
+.range { appearance: none; height: 20px; width: 100%; background: transparent; cursor: pointer; }
+.range::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px;
+  background: linear-gradient(to right, var(--foreground) var(--fill, 0%), color-mix(in oklch, var(--foreground) 12%, transparent) var(--fill, 0%));
+}
+.range::-moz-range-track { height: 4px; border-radius: 999px; background: color-mix(in oklch, var(--foreground) 12%, transparent); }
+.range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--foreground); }
+.range::-webkit-slider-thumb {
+  appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 999px; background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -2px rgb(0 0 0 / 0.18);
+  transition: transform 0.15s var(--ease-out);
+}
+.range::-moz-range-thumb {
+  width: 18px; height: 18px; border: 0; border-radius: 999px; background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -2px rgb(0 0 0 / 0.18);
+}
+.range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.range:focus-visible { outline: none; }
+.range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent), 0 1px 2px rgb(0 0 0 / 0.12); }
+
 @media (prefers-reduced-motion: reduce) {
   .land-in, .land-typing span, .land-shake { animation: none; opacity: 1; }
   .found-flash { animation: none; }
+  .logo-eye, .import-row, .word-in { animation: none; opacity: 1; }
+  .route-flow { animation: none; stroke-dasharray: none; }
+  .btn:active { transform: none; }
 }
+
 
 /* The text of the docs, and their editor. */
 .doc-text { font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }

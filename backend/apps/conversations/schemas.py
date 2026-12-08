@@ -25,6 +25,8 @@ class VisitorOut(Schema):
     email: str
     # The host site signed for this visitor's identity; verified attributes can be relied on.
     verified: bool = False
+    # The team marked one of their chats as spam; they can't chat.
+    blocked: bool = False
     attributes: list[AttributeOut] = []
     online: bool
     current_url: str

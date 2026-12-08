@@ -181,6 +181,8 @@ async def widget_stream(request, key: str):
     visitor = await Visitor.objects.filter(workspace=workspace, token=token).afirst() if token else None
     if visitor is None:
         return error(401, "Unknown visitor. Start a session first.")
+    if visitor.blocked_at is not None:
+        return error(403, "This chat isn't available.")
     client = bus.async_client()
     if client is None:
         return error(503, "Live updates are off; poll /messages instead.")

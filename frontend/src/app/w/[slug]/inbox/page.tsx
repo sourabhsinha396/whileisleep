@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import {
+  Ban,
   Bot,
   Check,
   ChevronDown,
@@ -16,6 +17,7 @@ import {
   Monitor,
   RotateCcw,
   Search,
+  ShieldCheck,
   StickyNote,
   Tag,
   UserRound,
@@ -111,6 +113,7 @@ function Inbox() {
               { value: "open", label: "Open" },
               { value: "resolved", label: "Resolved" },
               { value: "all", label: "All" },
+              { value: "spam", label: "Spam" },
             ]}
           />
           <label className="relative block">
@@ -118,7 +121,7 @@ function Inbox() {
             <input
               type="search"
               aria-label="Search conversations"
-              placeholder="Search messages, names, emails, tags…"
+              placeholder="Search messages, people, tags…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
@@ -132,9 +135,13 @@ function Inbox() {
               <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary-soft text-primary-text">
                 <InboxIcon size={20} />
               </span>
-              <p className="text-sm font-semibold">{q ? "No matches" : filter === "open" ? "All caught up" : "Nothing here yet"}</p>
+              <p className="text-sm font-semibold">{q ? "No matches" : filter === "open" ? "All caught up" : filter === "spam" ? "No spam" : "Nothing here yet"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {q ? `Nothing in ${filter === "all" ? "any" : filter} chats mentions "${q}".` : "New chats from your widget land here."}
+                {q
+                  ? `Nothing in ${filter === "all" ? "any" : filter} chats mentions "${q}".`
+                  : filter === "spam"
+                    ? "Chats you mark as spam land here, and their visitors can't chat any more."
+                    : "New chats from your widget land here."}
               </p>
             </div>
           )}
@@ -315,9 +322,22 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
     onChange();
   }
 
+  async function markSpam(on: boolean) {
+    const row = await api<ConversationRow>(`${path}/spam`, { method: on ? "POST" : "DELETE" });
+    setData({ ...data!, ...row });
+    onChange();
+  }
+
   const v = data.visitor;
   const country = countryOf(v.attributes);
-  const handler = data.human_requested ? "Your team is handling it" : workspace.ai_enabled ? "AI agent answering" : "Waiting for your team";
+  const spam = data.status === "spam";
+  const handler = spam
+    ? "Marked as spam"
+    : data.human_requested
+      ? "Your team is handling it"
+      : workspace.ai_enabled
+        ? "AI agent answering"
+        : "Waiting for your team";
 
   return (
     <>
@@ -327,16 +347,29 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-bold tracking-tight">{v.name}</h2>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {data.human_requested ? <UserRound size={12} /> : workspace.ai_enabled ? <Bot size={12} className="text-primary-text" /> : <Clock size={12} />}
+              {spam ? (
+                <Ban size={12} className="text-danger" />
+              ) : data.human_requested ? (
+                <UserRound size={12} />
+              ) : workspace.ai_enabled ? (
+                <Bot size={12} className="text-primary-text" />
+              ) : (
+                <Clock size={12} />
+              )}
               {handler} · opened {ago(data.messages[0]?.created_at ?? data.last_message_at)} ago
             </p>
           </div>
-          {data.human_requested && workspace.ai_enabled && (
+          {!spam && (
+            <Button variant="ghost" onClick={() => markSpam(true)} title="Mark as spam and block this visitor" aria-label="Mark as spam">
+              <Ban size={16} />
+            </Button>
+          )}
+          {data.human_requested && workspace.ai_enabled && !spam && (
             <Button variant="secondary" onClick={() => patch({ human_requested: false })} title="Let the AI agent answer the next visitor message">
               <Bot size={16} /> Hand back to AI
             </Button>
           )}
-          {data.status === "open" ? (
+          {spam ? null : data.status === "open" ? (
             <Button variant="success" onClick={() => patch({ status: "resolved" })}>
               <Check size={16} /> Resolve
             </Button>
@@ -373,16 +406,31 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
           <div ref={end} />
         </div>
 
-        <Composer
-          visitorName={v.name}
-          aiEnabled={workspace.ai_enabled && !data.human_requested}
-          uploadsEnabled={workspace.article_uploads_enabled}
-          savedReplies={savedReplies ?? []}
-          manageRepliesHref={`/w/${workspace.slug}/settings/saved-replies`}
-          onUpload={(file) => upload<ChatFile>(`/workspaces/${workspace.id}/attachments`, file)}
-          onSend={send}
-          onTyping={sendTyping}
-        />
+        {spam ? (
+          <div className="flex items-center gap-3 border-t bg-surface px-6 py-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+              <Ban size={17} />
+            </span>
+            <p className="min-w-0 flex-1 text-sm" title="New visitors from the same network are blocked for 30 days.">
+              <span className="block font-semibold">Marked as spam</span>
+              <span className="block text-muted-foreground">{v.name} and their network can&apos;t chat with you.</span>
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => markSpam(false)}>
+              <ShieldCheck size={14} /> Not spam
+            </Button>
+          </div>
+        ) : (
+          <Composer
+            visitorName={v.name}
+            aiEnabled={workspace.ai_enabled && !data.human_requested}
+            uploadsEnabled={workspace.article_uploads_enabled}
+            savedReplies={savedReplies ?? []}
+            manageRepliesHref={`/w/${workspace.slug}/settings/saved-replies`}
+            onUpload={(file) => upload<ChatFile>(`/workspaces/${workspace.id}/attachments`, file)}
+            onSend={send}
+            onTyping={sendTyping}
+          />
+        )}
       </section>
 
       <aside className="w-80 shrink-0 overflow-y-auto border-l bg-surface">
@@ -390,9 +438,15 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
           <Avatar name={v.name} online={v.online} size={64} />
           <p className="mt-3 truncate text-lg font-bold tracking-tight">{v.name}</p>
           <p className="text-sm text-muted-foreground">{v.email || "No email yet"}</p>
-          <Badge tone={v.online ? "success" : "neutral"} className="mt-2">
-            {v.online ? "Online now" : `Last seen ${ago(v.last_seen)} ago`}
-          </Badge>
+          {v.blocked ? (
+            <Badge tone="danger" className="mt-2">
+              <Ban size={10} /> Blocked
+            </Badge>
+          ) : (
+            <Badge tone={v.online ? "success" : "neutral"} className="mt-2">
+              {v.online ? "Online now" : `Last seen ${ago(v.last_seen)} ago`}
+            </Badge>
+          )}
         </div>
         <Section title="Visitor">
           <Detail icon={Mail} label="Email">{v.email || <span className="text-muted-foreground">Not shared yet</span>}</Detail>
@@ -418,12 +472,12 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
         </Section>
         <Section title="Conversation">
           <Detail icon={CircleCheck} label="Status">
-            <Badge tone={data.status === "open" ? "primary" : "success"} className="capitalize">
+            <Badge tone={data.status === "open" ? "primary" : data.status === "spam" ? "danger" : "success"} className="capitalize">
               {data.status}
             </Badge>
           </Detail>
           <Detail icon={Bot} label="AI agent">
-            {data.human_requested ? "Paused, a person is handling it" : workspace.ai_enabled ? "Answering" : "Off"}
+            {spam ? "Off for spam" : data.human_requested ? "Paused, a person is handling it" : workspace.ai_enabled ? "Answering" : "Off"}
           </Detail>
           <Detail icon={Tag} label="Tags">
             {data.tags.length ? (

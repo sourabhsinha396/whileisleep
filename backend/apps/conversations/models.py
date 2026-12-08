@@ -39,6 +39,9 @@ class Visitor(models.Model):
     external_id = models.CharField(max_length=200, blank=True)
     # When a signed token last vouched for this visitor.
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Set when the team marks one of their chats as spam: the widget no longer loads for
+    # them. See apps.conversations.blocking.
+    blocked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -51,6 +54,10 @@ class Visitor(models.Model):
 
     def __str__(self):
         return self.display_name
+
+    @property
+    def blocked(self) -> bool:
+        return self.blocked_at is not None
 
     @property
     def is_verified(self) -> bool:
@@ -71,6 +78,8 @@ class Conversation(models.Model):
     class Status(models.TextChoices):
         OPEN = "open"
         RESOLVED = "resolved"
+        # Kept out of the inbox's other lists; its visitor is blocked.
+        SPAM = "spam"
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="conversations")
     visitor = models.ForeignKey(Visitor, on_delete=models.CASCADE, related_name="conversations")
@@ -100,6 +109,22 @@ class Conversation(models.Model):
 
     def __str__(self):
         return f"#{self.pk} with {self.visitor}"
+
+
+class BlockedAddress(models.Model):
+    """A network the team blocked along with a spam visitor, so clearing cookies to get a
+    new visitor (and a fresh AI limit) doesn't help. Lapses after a while, as addresses are
+    shared and change hands. See apps.conversations.blocking."""
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="blocked_addresses")
+    ip = models.GenericIPAddressField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace", "ip"], name="unique_blocked_address")]
+
+    def __str__(self):
+        return self.ip
 
 
 class Message(models.Model):

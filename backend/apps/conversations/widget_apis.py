@@ -19,7 +19,7 @@ from apps.realtime import events, presence
 from apps.workspaces.models import Membership, Workspace
 from whileisleep.client_ip import client_ip
 
-from . import attachments, identity, limits
+from . import attachments, blocking, identity, limits
 from .models import Message, Visitor
 from .schemas import (
     ArticleOut,
@@ -38,6 +38,8 @@ from .services import add_message, current_conversation, is_stale, start_convers
 router = Router(tags=["widget"])
 
 TEAM_FACES = 3
+# Said to a blocked visitor; the widget doesn't load for them.
+BLOCKED = "This chat isn't available."
 
 
 def get_workspace(key: str) -> Workspace:
@@ -49,6 +51,8 @@ def get_visitor(request, workspace: Workspace) -> Visitor:
     visitor = Visitor.objects.filter(workspace=workspace, token=token).first() if token else None
     if visitor is None:
         raise HttpError(401, "Unknown visitor. Start a session first.")
+    if blocking.is_blocked(workspace, visitor, client_ip(request)):
+        raise HttpError(403, BLOCKED)
     return visitor
 
 
@@ -85,6 +89,8 @@ def session(request, key: str, payload: WidgetSessionIn):
             raise HttpError(401, str(error)) from error
         # The signed-in user's own visitor, which may not be the one this browser had.
         visitor = identity.sign_in(workspace, visitor, claims)
+    if blocking.is_blocked(workspace, visitor, client_ip(request)):
+        raise HttpError(403, BLOCKED)
     if visitor is None:
         if not limits.allow_new_visitor(client_ip(request)):
             raise HttpError(429, "Too many new chats from your network. Please try again later.")

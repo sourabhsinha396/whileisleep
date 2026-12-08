@@ -13,6 +13,7 @@ def visitor_out(visitor: Visitor, conversation_id: int | None = None, online: bo
         "name": visitor.display_name,
         "email": visitor.email,
         "verified": visitor.is_verified,
+        "blocked": visitor.blocked,
         "attributes": attributes.listing(visitor),
         "online": visitor.is_online if online is None else online,
         "current_url": visitor.current_url,

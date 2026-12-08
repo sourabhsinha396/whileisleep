@@ -1,6 +1,6 @@
 import type { ConversationDetail, ConversationRow, Message } from "./api";
 
-export type Filter = "open" | "resolved" | "all";
+export type Filter = "open" | "resolved" | "spam" | "all";
 
 /** The inbox list after a live `conversation` event: the row replaced or added, or dropped
  * when it no longer matches the filter, newest activity first. Search results only update
@@ -14,7 +14,8 @@ export function applyConversation(
   if (rows === null) return rows;
   if (searching) return rows.map((r) => (r.id === row.id ? { ...row, match: r.match } : r));
   const others = rows.filter((r) => r.id !== row.id);
-  const matches = filter === "all" || row.status === filter;
+  // Spam only shows in its own list.
+  const matches = filter === "all" ? row.status !== "spam" : row.status === filter;
   const next = matches ? [...others, row] : others;
   return next.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
 }

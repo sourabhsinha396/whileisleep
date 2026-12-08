@@ -15,7 +15,7 @@ from apps.realtime import events, presence
 from apps.workspaces.models import Membership
 from apps.workspaces.services import member_workspace
 
-from . import attachments, attributes
+from . import attachments, attributes, blocking
 from .models import Attachment, Conversation, Message, Visitor
 from .schemas import (
     AttachmentOut,
@@ -34,7 +34,7 @@ from .services import add_message, reply_as, set_human_requested, set_status, st
 
 router = Router(tags=["inbox"], auth=token_auth)
 
-STATUSES = {"open", "resolved", "all"}
+STATUSES = {"open", "resolved", "spam", "all"}
 # Shorter searches match nearly everything.
 MIN_SEARCH = 2
 # Characters of a matching message shown. A match further in than FITS (about one line of
@@ -71,12 +71,15 @@ def list_conversations(request, workspace_id: int, status: str = "open", mine: b
     too), the visitor's name or email, or as a tag; each says which message matched."""
     workspace = member_workspace(request.auth, workspace_id)
     if status not in STATUSES:
-        raise HttpError(400, "status must be open, resolved or all.")
+        raise HttpError(400, "status must be open, resolved, spam or all.")
     last = Message.objects.filter(conversation=OuterRef("pk"), is_note=False).order_by("-id")
     rows = workspace.conversations.select_related("visitor").annotate(
         preview=Subquery(last.values("body")[:1]), last_id=Subquery(last.values("pk")[:1])
     )
-    if status != "all":
+    if status == "all":
+        # Spam stays in its own list.
+        rows = rows.exclude(status=Conversation.Status.SPAM)
+    else:
         rows = rows.filter(status=status)
     if mine:
         rows = rows.filter(assignee=request.auth)
@@ -151,8 +154,11 @@ def typing(request, workspace_id: int, conversation_id: int):
 def update(request, workspace_id: int, conversation_id: int, payload: ConversationPatch):
     conversation = get_conversation(request, workspace_id, conversation_id)
     data = payload.dict(exclude_unset=True)
-    if "status" in data and data["status"] not in Conversation.Status.values:
-        raise HttpError(400, "status must be open or resolved.")
+    if "status" in data:
+        if data["status"] not in (Conversation.Status.OPEN, Conversation.Status.RESOLVED):
+            raise HttpError(400, "status must be open or resolved.")
+        if conversation.status == Conversation.Status.SPAM:
+            raise HttpError(400, "This chat is spam. Mark it as not spam first.")
     if "assignee_id" in data:
         assignee_id = data["assignee_id"]
         if (
@@ -167,6 +173,26 @@ def update(request, workspace_id: int, conversation_id: int, payload: Conversati
         set_human_requested(conversation, data["human_requested"], by=request.auth)
     if "status" in data:
         set_status(conversation, data["status"], by=request.auth)
+    return conversation_row(conversation, conversation.messages.filter(is_note=False).last())
+
+
+@router.post("/workspaces/{workspace_id}/conversations/{conversation_id}/spam", response=ConversationRow)
+def mark_spam(request, workspace_id: int, conversation_id: int):
+    """Moves the visitor's chats to spam and blocks them and their network."""
+    conversation = get_conversation(request, workspace_id, conversation_id)
+    blocking.mark_spam(conversation)
+    conversation.refresh_from_db()
+    return conversation_row(conversation, conversation.messages.filter(is_note=False).last())
+
+
+@router.delete("/workspaces/{workspace_id}/conversations/{conversation_id}/spam", response=ConversationRow)
+def not_spam(request, workspace_id: int, conversation_id: int):
+    """Unblocks the visitor and puts this chat back in the open list."""
+    conversation = get_conversation(request, workspace_id, conversation_id)
+    if conversation.status != Conversation.Status.SPAM:
+        raise HttpError(400, "This chat isn't marked as spam.")
+    blocking.not_spam(conversation)
+    conversation.refresh_from_db()
     return conversation_row(conversation, conversation.messages.filter(is_note=False).last())
 
 

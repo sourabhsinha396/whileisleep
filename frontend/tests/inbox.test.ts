@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ConversationDetail, ConversationRow, Message } from "@/lib/api";
 import { addMessage, applyConversation, highlight, setOnline, withPresence } from "@/lib/inbox";
 
-function row(id: number, last: string, status: "open" | "resolved" = "open", visitorId = id): ConversationRow {
+function row(id: number, last: string, status: ConversationRow["status"] = "open", visitorId = id): ConversationRow {
   return {
     id,
     status,
@@ -51,6 +51,12 @@ describe("applyConversation", () => {
   it("drops a conversation that leaves the filter", () => {
     expect(applyConversation(rows, row(1, "2026-11-23T10:05:00Z", "resolved"), "open")!.map((r) => r.id)).toEqual([2]);
     expect(applyConversation(rows, row(1, "2026-11-23T10:05:00Z", "resolved"), "all")!.map((r) => r.id)).toEqual([1, 2]);
+  });
+
+  it("keeps spam to its own list", () => {
+    const marked = row(1, "2026-11-23T10:05:00Z", "spam");
+    expect(applyConversation(rows, marked, "all")!.map((r) => r.id)).toEqual([2]);
+    expect(applyConversation([], marked, "spam")!.map((r) => r.id)).toEqual([1]);
   });
 
   it("waits for the first load", () => {

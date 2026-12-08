@@ -205,6 +205,8 @@ export interface Visitor {
   email: string;
   /** The host site signed for this visitor's identity. */
   verified: boolean;
+  /** Marked as spam: they can't chat. */
+  blocked?: boolean;
   attributes: Attribute[];
   online: boolean;
   current_url: string;
@@ -232,7 +234,7 @@ export interface Message {
 
 export interface ConversationRow {
   id: number;
-  status: "open" | "resolved";
+  status: "open" | "resolved" | "spam";
   unread: boolean;
   human_requested: boolean;
   tags: string[];

@@ -9,6 +9,9 @@ The technical reference: integration, security and internals. For what the produ
   bold, italic, links and lists, stored as Markdown (`frontend/src/lib/chat-text.ts`). What a visitor types is shown as typed.
   **Saved replies** are the team's ready answers: `/` and a shortcut in the reply box puts one in, to edit before sending.
   **Search** looks through message text (notes too), the visitor's name and email, and tags; a result opens the chat at the message that matched.
+  **Spam** (`apps/conversations/blocking.py`): marking a chat as spam moves the visitor's chats to the Spam list, blocks the
+  visitor, and blocks their IP address for new visitors for 30 days. Every widget call from a blocked visitor or address
+  gets a 403, so the widget doesn't load and no AI reply is spent. "Not spam" undoes it.
 - **Files in chats**: pictures (checked and saved again), PDF, text, CSV, Word and Excel, up to 10 MB and five to a
   message, from both sides. Only with your own storage connected. A file's address is random but public, so anyone who
   has the link can open it. Documents open as downloads. One that is never sent is deleted after a day. The AI sees

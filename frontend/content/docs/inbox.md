@@ -46,6 +46,19 @@ Search keeps the **Open**, **Resolved** or **All** choice, so pick **All** to lo
 
 **Resolve** a chat when it is done, and **Reopen** it if needed. Someone who writes again after a day of quiet starts a new conversation.
 
+## Stop spam
+
+Press the **block** button (a circle with a line through it) at the top of a chat to mark it as spam. It does three things:
+
+- All of that visitor's chats move to the **Spam** list, out of the way.
+- The visitor is blocked: the chat button no longer shows for them, so the AI doesn't answer them and they can't use up your AI replies.
+- For 30 days, nobody new can start a chat from the same network. Clearing cookies doesn't get round the block.
+
+Made a mistake? Open the chat from the **Spam** list and press **Not spam**. The visitor can chat again, and the chat goes back to **Open**.
+
+> [!NOTE]
+> Offices and mobile networks can share one network address for many people. If real customers say the chat button is gone, look for a blocked chat from their area and undo it.
+
 ## Who you are talking to
 
 The panel on the right shows the visitor's email, country, current page and browser, and the chat's tags. To fill in more, tell the widget who your signed-in users are: [Widget in code](widget-api.md).

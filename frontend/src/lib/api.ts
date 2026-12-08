@@ -241,6 +241,8 @@ export interface ConversationRow {
   last_message_at: string;
   preview: string;
   visitor: Visitor;
+  /** With a search: the newest message that matched, cut around the match. */
+  match?: { message_id: number; text: string } | null;
 }
 
 export interface ConversationDetail extends ConversationRow {

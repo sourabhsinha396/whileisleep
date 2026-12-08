@@ -165,8 +165,16 @@
   50% { background-position: 100% 100%; }
 }
 
+/* Inbox: the message a search result jumped to glows for a moment. */
+.found-flash { animation: found-flash 2.4s ease-out; border-radius: 0.75rem; }
+@keyframes found-flash {
+  0%, 40% { background: var(--primary-soft); box-shadow: 0 0 0 6px var(--primary-soft); }
+  100% { background: transparent; box-shadow: 0 0 0 6px transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .land-in, .land-typing span, .land-shake { animation: none; opacity: 1; }
+  .found-flash { animation: none; }
 }
 
 /* The text of the docs, and their editor. */

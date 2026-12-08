@@ -35,7 +35,7 @@ import type { ChatFile } from "@/lib/chat-file";
 import { plainText } from "@/lib/chat-text";
 import { countryOf } from "@/lib/country";
 import { ago, browserName, clock } from "@/lib/format";
-import { addMessage, applyConversation, setOnline, withPresence, type Filter } from "@/lib/inbox";
+import { addMessage, applyConversation, highlight, setOnline, withPresence, type Filter } from "@/lib/inbox";
 import { throttle } from "@/lib/live-stream";
 import { stayAtEnd } from "@/lib/stay-at-end";
 import { usePoll } from "@/lib/use-poll";
@@ -49,6 +49,9 @@ const SAVED_REPLIES_POLL_MS = 60000;
 // The visitor's "is typing" shows this long after their last keystroke event.
 const TYPING_SHOWN_MS = 6000;
 const TYPING_SEND_MS = 3000;
+// Searching waits for a pause in typing, and needs this many characters.
+const SEARCH_DELAY_MS = 250;
+const MIN_SEARCH = 2;
 
 export default function InboxPage() {
   return (
@@ -63,26 +66,32 @@ function Inbox() {
   const params = useSearchParams();
   const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
+  // The search the list shows: the query once typing pauses, long enough to be worth sending.
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const next = query.trim().length >= MIN_SEARCH ? query.trim() : "";
+    const timer = setTimeout(() => setQ(next), next ? SEARCH_DELAY_MS : 0);
+    return () => clearTimeout(timer);
+  }, [query]);
   // In the address, so a link (or a desktop notification) can open a chat here at any time.
+  // `m` is a message to show, when a search result was picked.
   const selected = params.get("c") ? Number(params.get("c")) : null;
+  const jumpTo = params.get("m") ? Number(params.get("m")) : null;
   const base = `/workspaces/${workspace.id}/conversations`;
   const live = useLive();
   const list = usePoll(
-    useCallback(() => api<ConversationRow[]>(`${base}?status=${filter}`), [base, filter]),
+    useCallback(() => api<ConversationRow[]>(`${base}?status=${filter}${q ? `&q=${encodeURIComponent(q)}` : ""}`), [base, filter, q]),
     live ? LIVE_POLL_MS : LIST_POLL_MS,
   );
   const { setData, reload } = list;
   useLiveEvents((e) => {
     if (e.event === "open") reload();
-    else if (e.event === "conversation") setData((rows) => applyConversation(rows, e.data, filter));
+    else if (e.event === "conversation") setData((rows) => applyConversation(rows, e.data, filter, !!q));
     else if (e.event === "presence") setData((rows) => setOnline(rows, e.data.visitor_id, e.data.online));
   });
 
-  const all = list.data ?? [];
-  const q = query.trim().toLowerCase();
-  const rows = q
-    ? all.filter((r) => [r.visitor.name, r.visitor.email, r.preview, ...r.tags].some((s) => s?.toLowerCase().includes(q)))
-    : all;
+  const rows = list.data ?? [];
+  const searching = query.trim().length >= MIN_SEARCH && query.trim() !== q;
   const current = selected ?? rows[0]?.id ?? null;
 
   return (
@@ -92,7 +101,7 @@ function Inbox() {
           <div className="flex items-center justify-between">
             <h1 className="text-lg font-bold tracking-tight">Inbox</h1>
             <span className="text-xs font-medium text-muted-foreground">
-              {rows.length} {rows.length === 1 ? "conversation" : "conversations"}
+              {searching ? "Searching…" : `${rows.length} ${q ? (rows.length === 1 ? "result" : "results") : rows.length === 1 ? "conversation" : "conversations"}`}
             </span>
           </div>
           <Segmented
@@ -107,10 +116,12 @@ function Inbox() {
           <label className="relative block">
             <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
             <input
+              type="search"
               aria-label="Search conversations"
-              placeholder="Search by name, email, tag…"
+              placeholder="Search messages, names, emails, tags…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
               className="block w-full rounded-full border bg-background py-1.5 pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
             />
           </label>
@@ -123,7 +134,7 @@ function Inbox() {
               </span>
               <p className="text-sm font-semibold">{q ? "No matches" : filter === "open" ? "All caught up" : "Nothing here yet"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {q ? "Try another search." : "New chats from your widget land here."}
+                {q ? `Nothing in ${filter === "all" ? "any" : filter} chats mentions "${q}".` : "New chats from your widget land here."}
               </p>
             </div>
           )}
@@ -132,7 +143,7 @@ function Inbox() {
             return (
               <button
                 key={row.id}
-                onClick={() => window.history.replaceState(null, "", `?c=${row.id}`)}
+                onClick={() => window.history.replaceState(null, "", `?c=${row.id}${row.match ? `&m=${row.match.message_id}` : ""}`)}
                 className={clsx(
                   "mb-0.5 flex w-full gap-3 rounded-lg px-3 py-3 text-left transition-colors",
                   active ? "bg-primary-soft" : "hover:bg-muted",
@@ -146,8 +157,8 @@ function Inbox() {
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(row.last_message_at)}</span>
                   </span>
                   <span className="mt-0.5 flex items-center gap-2">
-                    <span className={clsx("line-clamp-1 flex-1 text-sm", row.unread ? "text-foreground" : "text-muted-foreground")}>
-                      {plainText(row.preview) || "…"}
+                    <span className={clsx("flex-1 text-sm", row.match ? "line-clamp-2" : "line-clamp-1", row.unread ? "text-foreground" : "text-muted-foreground")}>
+                      {row.match ? <Highlighted text={plainText(row.match.text)} query={q} /> : plainText(row.preview) || "…"}
                     </span>
                     {row.unread ? (
                       <span className="size-2.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />
@@ -172,7 +183,7 @@ function Inbox() {
         </div>
       </section>
       {current ? (
-        <Conversation key={current} id={current} onChange={list.reload} />
+        <Conversation key={current} id={current} jumpTo={current === selected ? jumpTo : null} onChange={list.reload} />
       ) : (
         <div className="grid flex-1 place-items-center bg-muted/30">
           <div className="text-center">
@@ -188,6 +199,19 @@ function Inbox() {
   );
 }
 
+/** Text with the searched words marked. */
+function Highlighted({ text, query }: { text: string; query: string }) {
+  return highlight(text, query).map((part, i) =>
+    part.hit ? (
+      <mark key={i} className="rounded-sm bg-warning/25 px-0.5 text-foreground">
+        {part.text}
+      </mark>
+    ) : (
+      <Fragment key={i}>{part.text}</Fragment>
+    ),
+  );
+}
+
 function dayLabel(iso: string) {
   const d = new Date(iso);
   const today = new Date();
@@ -198,7 +222,7 @@ function dayLabel(iso: string) {
   return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
-function Conversation({ id, onChange }: { id: number; onChange: () => void }) {
+function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | null; onChange: () => void }) {
   const { workspace } = useWorkspace();
   const path = `/workspaces/${workspace.id}/conversations/${id}`;
   const live = useLive();
@@ -264,6 +288,19 @@ function Conversation({ id, onChange }: { id: number; onChange: () => void }) {
     end.current?.scrollIntoView({ block: "end" });
   }, [count, botStatus, visitorTypingUntil]);
 
+  // A picked search result: show its message instead of the end, once it has loaded.
+  const jumped = useRef<number | null>(null);
+  useEffect(() => {
+    if (!jumpTo || jumped.current === jumpTo) return;
+    const el = document.getElementById(`message-${jumpTo}`);
+    if (!el) return;
+    jumped.current = jumpTo;
+    el.scrollIntoView({ block: "center" });
+    el.classList.remove("found-flash");
+    void el.offsetWidth; // restart the glow if this message glowed before
+    el.classList.add("found-flash");
+  }, [jumpTo, count]);
+
   if (!data) return <div className="flex-1 bg-muted/30" />;
 
   async function send(draft: Draft) {
@@ -321,7 +358,9 @@ function Conversation({ id, onChange }: { id: number; onChange: () => void }) {
                     <span className="rounded-full border bg-surface px-3 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-sm">{day}</span>
                   </div>
                 )}
-                <MessageBubble message={m} visitorName={v.name} website={workspace.website} />
+                <div id={`message-${m.id}`}>
+                  <MessageBubble message={m} visitorName={v.name} website={workspace.website} />
+                </div>
               </Fragment>
             );
           })}
@@ -435,7 +474,7 @@ function MessageBubble({ message: m, visitorName, website }: { message: Message;
   if (m.sender === "system") {
     return (
       <div className="flex justify-center">
-        <span className="max-w-[80%] rounded-full bg-muted px-3 py-1 text-center text-xs whitespace-pre-wrap text-muted-foreground">
+        <span className="max-w-[80%] rounded-2xl bg-muted px-3 py-1 text-center text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
           {m.body}
           <span className="ml-2 opacity-70">{clock(m.created_at)}</span>
         </span>

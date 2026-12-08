@@ -73,6 +73,12 @@ class MessageOut(Schema):
     created_at: datetime
 
 
+class SearchMatchOut(Schema):
+    message_id: int
+    # The message around what was searched for.
+    text: str
+
+
 class ConversationRow(Schema):
     id: int
     status: str
@@ -84,6 +90,8 @@ class ConversationRow(Schema):
     last_message_at: datetime
     preview: str
     visitor: VisitorOut
+    # Only in search results: the newest message that matched, if one did.
+    match: SearchMatchOut | None = None
 
 
 class ConversationDetail(ConversationRow):

@@ -75,3 +75,71 @@ def test_message_a_visitor_first(api, workspace):
     started = api.post(f"/workspaces/{workspace.id}/visitors/{visitor.id}/conversations", {"body": "Need help?"})
     assert started.status_code == 200
     assert Conversation.objects.get().messages.get().body == "Need help?"
+
+
+# --- Search ---
+
+
+def search(api, workspace, q, status="all"):
+    return api.get(f"/workspaces/{workspace.id}/conversations", status=status, q=q).json()
+
+
+def test_search_finds_words_in_any_message_and_says_which(api, workspace):
+    refund = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=refund, body="Hi there")
+    asked = MessageFactory(conversation=refund, body="I failed AZ-104, can I get a REFUND please?")
+    MessageFactory(conversation=refund, body="Thanks!")
+    other = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=other, body="Do you have SAA-C03?")
+
+    [row] = search(api, workspace, "refund")
+    assert row["id"] == refund.id
+    assert row["match"] == {"message_id": asked.id, "text": "I failed AZ-104, can I get a REFUND please?"}
+    # The list still shows the newest message.
+    assert row["preview"] == "Thanks!"
+
+
+def test_search_looks_in_notes_the_visitor_and_tags(api, workspace):
+    noted = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=noted, body="Chargeback risk", sender=Message.Sender.AGENT, is_note=True)
+    named = ConversationFactory(workspace=workspace, visitor=VisitorFactory(workspace=workspace, name="Priya Rao"))
+    mailed = ConversationFactory(workspace=workspace, visitor=VisitorFactory(workspace=workspace, email="kim@corp.io"))
+    tagged = ConversationFactory(workspace=workspace, tags=["exam-request"])
+
+    assert [r["id"] for r in search(api, workspace, "chargeback")] == [noted.id]
+    assert [r["id"] for r in search(api, workspace, "priya")] == [named.id]
+    assert [r["id"] for r in search(api, workspace, "corp.io")] == [mailed.id]
+    [row] = search(api, workspace, "exam-request")
+    assert row["id"] == tagged.id and row["match"] is None
+
+
+def test_search_keeps_the_status_filter(api, workspace):
+    done = ConversationFactory(workspace=workspace, status=Conversation.Status.RESOLVED)
+    MessageFactory(conversation=done, body="refund")
+    assert search(api, workspace, "refund", status="open") == []
+    assert [r["id"] for r in search(api, workspace, "refund", status="resolved")] == [done.id]
+
+
+def test_search_shows_the_part_of_a_long_message_that_matched(api, workspace):
+    conversation = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=conversation, body="x" * 300 + " the invoice number is 42 " + "y" * 300)
+    text = search(api, workspace, "invoice")[0]["match"]["text"]
+    assert "the invoice number is 42" in text
+    assert text.startswith("…") and text.endswith("…")
+
+
+def test_search_shows_a_short_message_from_just_before_the_match(api, workspace):
+    conversation = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=conversation, body="Please prioritize the data entry for CompTIA Security+ (SY0-401).")
+    text = search(api, workspace, "security+")[0]["match"]["text"]
+    assert text == "…data entry for CompTIA Security+ (SY0-401)."
+
+
+def test_search_stays_in_the_workspace(api, workspace):
+    MessageFactory(conversation=ConversationFactory(), body="refund")
+    assert search(api, workspace, "refund") == []
+
+
+def test_one_letter_doesnt_filter(api, workspace):
+    ConversationFactory(workspace=workspace)
+    assert len(search(api, workspace, "a")) == 1

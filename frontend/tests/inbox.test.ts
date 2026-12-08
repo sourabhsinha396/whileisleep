@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationDetail, ConversationRow, Message } from "@/lib/api";
-import { addMessage, applyConversation, setOnline, withPresence } from "@/lib/inbox";
+import { addMessage, applyConversation, highlight, setOnline, withPresence } from "@/lib/inbox";
 
 function row(id: number, last: string, status: "open" | "resolved" = "open", visitorId = id): ConversationRow {
   return {
@@ -85,5 +85,28 @@ describe("withPresence", () => {
     const visitor = { ...row(1, "2026-11-23T09:00:00.000Z").visitor, online: true };
     const left = withPresence(visitor, false, new Date("2026-11-23T10:30:00.000Z"));
     expect(left).toMatchObject({ online: false, last_seen: "2026-11-23T10:30:00.000Z" });
+  });
+});
+
+describe("search results", () => {
+  it("only update the rows they hold, keeping why each matched", () => {
+    const hit = { ...row(1, "2026-01-01T00:00:00Z"), match: { message_id: 7, text: "refund please" } };
+    const changed = { ...row(1, "2026-01-02T00:00:00Z"), unread: true };
+    const result = applyConversation([hit], changed, "open", true)!;
+    expect(result).toHaveLength(1);
+    expect(result[0].unread).toBe(true);
+    expect(result[0].match?.message_id).toBe(7);
+    expect(applyConversation([hit], row(2, "2026-01-03T00:00:00Z"), "open", true)).toEqual([hit]);
+  });
+
+  it("mark every match, whatever its case", () => {
+    expect(highlight("Refund? A refund.", "refund")).toEqual([
+      { text: "Refund", hit: true },
+      { text: "? A ", hit: false },
+      { text: "refund", hit: true },
+      { text: ".", hit: false },
+    ]);
+    expect(highlight("no match", "xyz")).toEqual([{ text: "no match", hit: false }]);
+    expect(highlight("text", " ")).toEqual([{ text: "text", hit: false }]);
   });
 });

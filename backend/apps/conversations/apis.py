@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Exists, Max, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import File, Router, UploadedFile
@@ -35,6 +35,27 @@ from .services import add_message, reply_as, set_human_requested, set_status, st
 router = Router(tags=["inbox"], auth=token_auth)
 
 STATUSES = {"open", "resolved", "all"}
+# Shorter searches match nearly everything.
+MIN_SEARCH = 2
+# Characters of a matching message shown. A match further in than FITS (about one line of
+# the list) starts the text LEAD characters before it.
+SNIPPET = 140
+FITS = 40
+LEAD = 24
+
+
+def snippet(text: str, q: str) -> str:
+    """The part of `text` from a little before the first match of `q`, so the result shows
+    why it matched even in a one-line preview."""
+    text = " ".join(text.split())
+    at = text.lower().find(q.lower())
+    start = 0
+    if at > FITS:
+        # Start on a word, a few words before the match.
+        space = text.find(" ", at - LEAD, at)
+        start = space + 1 if space >= 0 else at
+    cut = text[start : start + SNIPPET]
+    return ("…" if start else "") + cut + ("…" if start + SNIPPET < len(text) else "")
 
 
 def get_conversation(request, workspace_id: int, conversation_id: int) -> Conversation:
@@ -45,7 +66,9 @@ def get_conversation(request, workspace_id: int, conversation_id: int) -> Conver
 
 
 @router.get("/workspaces/{workspace_id}/conversations", response=list[ConversationRow])
-def list_conversations(request, workspace_id: int, status: str = "open", mine: bool = False):
+def list_conversations(request, workspace_id: int, status: str = "open", mine: bool = False, q: str = ""):
+    """The inbox list. With `q`, only conversations where it appears in a message (notes
+    too), the visitor's name or email, or as a tag; each says which message matched."""
     workspace = member_workspace(request.auth, workspace_id)
     if status not in STATUSES:
         raise HttpError(400, "status must be open, resolved or all.")
@@ -57,6 +80,16 @@ def list_conversations(request, workspace_id: int, status: str = "open", mine: b
         rows = rows.filter(status=status)
     if mine:
         rows = rows.filter(assignee=request.auth)
+    q = q.strip()[:200]
+    if len(q) >= MIN_SEARCH:
+        hit = Message.objects.filter(conversation=OuterRef("pk"), body__icontains=q).order_by("-id")
+        rows = rows.annotate(match_id=Subquery(hit.values("pk")[:1]), match_body=Subquery(hit.values("body")[:1]))
+        rows = rows.filter(
+            Q(Exists(hit))
+            | Q(visitor__name__icontains=q)
+            | Q(visitor__email__icontains=q)
+            | Q(tags__contains=[q.lower()])
+        )
     rows = list(rows[:200])
     # A message that is only files is listed by their names.
     files: dict[int, list[str]] = {}
@@ -69,6 +102,8 @@ def list_conversations(request, workspace_id: int, status: str = "open", mine: b
     for conversation in rows:
         row = conversation_row(conversation, online=None if online is None else conversation.visitor_id in online)
         row["preview"] = (conversation.preview or "")[:140] or attachments.label(files.get(conversation.last_id, []))
+        if getattr(conversation, "match_id", None):
+            row["match"] = {"message_id": conversation.match_id, "text": snippet(conversation.match_body, q)}
         result.append(row)
     return result
 

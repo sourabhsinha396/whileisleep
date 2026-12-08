@@ -36,6 +36,12 @@ Answers you send again and again, like your refund policy or how to reset a pass
 
 In the reply box, type `/` and the first letters of a shortcut. Pick one with the arrow keys and **Enter**, or click it. Its text goes where the `/` was, formatted, and you can change it before you send. Your whole team shares the same saved replies.
 
+## Find an old chat
+
+Type in the search box above the list. It looks through every message, also your team's notes, and the visitor's name, email and tags. Each result shows the words that matched. Click it to open the chat at that message.
+
+Search keeps the **Open**, **Resolved** or **All** choice, so pick **All** to look everywhere. Press **Esc** to clear it.
+
 ## Close it
 
 **Resolve** a chat when it is done, and **Reopen** it if needed. Someone who writes again after a day of quiet starts a new conversation.

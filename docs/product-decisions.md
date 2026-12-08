@@ -197,9 +197,6 @@ only OpenRouter. They can also pick a fallback model, from any provider. There i
 **Decision.** A help article's images go to the bucket the customer connected, never to ours. Until they connect one,
 articles are text, which is enough to get started.
 
-**Why.** Files in our bucket are public. If something important in a customer's article were public in our storage, they
-would hold us responsible for it.
-
 ## 2026-11-24: Customers bring their own integrations, and the sidebar guides them
 
 **Decision.** Services that cost money with use (the AI, file storage such as S3 or R2) are integrations the customer

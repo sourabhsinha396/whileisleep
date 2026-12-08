@@ -125,5 +125,3 @@ The frontend now runs with pm2: [pm2 runs the frontend](#2026-11-25-pm2-runs-the
 ## 2026-11-23: Small commits, and tests with every change
 
 **Decision.** One understandable change per commit, each with its tests.
-
-**Why.** The project is open source, so people will review the history.

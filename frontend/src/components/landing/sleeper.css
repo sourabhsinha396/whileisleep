@@ -41,6 +41,8 @@
   --sl-moon-quilt: #2c3f8c;
   --sl-skin: #93acf6;
   --sl-skin-shade: #5f7fe0;
+  --sl-slipper: #aebffa;
+  --sl-slipper-heel: #5f7fe0;
   --sl-phone: #050a1c;
   --sl-screen: #dfe7ff;
 
@@ -214,15 +216,15 @@
 .sl-quilt-bottom .sl-light:nth-child(1) { right: 30px; bottom: 162px; }
 .sl-quilt-bottom .sl-light:nth-child(2) { right: -216px; bottom: 207px; }
 
-/* Shoes by the bed */
+/* Slippers by the bed, pale so they stand out from the bed's shadow */
 .sl-shoes { width: 70px; height: 68px; position: absolute; top: 0; left: -260px; }
 .sl-shoe {
-  position: absolute; width: 40px; height: 32px; background: var(--sl-fabric);
+  position: absolute; width: 40px; height: 32px; background: var(--sl-slipper);
   border-radius: 20px 8px 8px 20px; box-shadow: -10px 5px 0 var(--sl-deep);
 }
 .sl-shoe::before {
   content: ""; position: absolute; right: -31px; width: 27px; height: 27px; top: 3px;
-  border-radius: 2px 20px 20px 2px; background: var(--sl-ink);
+  border-radius: 2px 20px 20px 2px; background: var(--sl-slipper-heel);
 }
 .sl-shoe:nth-child(1) { top: 0; }
 .sl-shoe:nth-child(2) { bottom: 0; }

@@ -163,7 +163,13 @@ def test_long_tool_results_are_shortened_in_the_record(llm, monkeypatch):
 # --- Help center passages before the first model call ---
 
 
-def test_matching_passages_are_in_the_first_prompt(llm):
+@pytest.fixture
+def big_help_center(settings):
+    """Help centers count as too big to read whole, so each reply searches."""
+    settings.KNOWLEDGE_WHOLE_CHARS = 0
+
+
+def test_matching_passages_are_in_the_first_prompt(llm, big_help_center):
     workspace = workspace_with_llm()
     article = ArticleFactory(
         workspace=workspace,
@@ -184,7 +190,41 @@ def test_matching_passages_are_in_the_first_prompt(llm):
     assert {"article_id": article.id, "label": "Store policies > Shipping"} in retrieval["passages"]
 
 
-def test_no_match_adds_nothing_to_the_prompt(llm):
+def test_a_follow_up_is_searched_as_the_whole_question(llm, big_help_center):
+    workspace = workspace_with_llm()
+    article = ArticleFactory(workspace=workspace, title="Shipping", body="We ship to Europe in 8 days.")
+    conversation = ConversationFactory(workspace=workspace)
+    MessageFactory(conversation=conversation, body="Do you ship to Canada?")
+    MessageFactory(conversation=conversation, sender=Message.Sender.BOT, body="Yes, in 5 days.")
+    fake = llm(final("Yes, in 8 days."))
+    fake.rewrite = "Do you ship to Europe? shipping delivery Europe"
+
+    send(conversation.visitor, "and to europe?")
+
+    # The rewrite saw the chat before the message.
+    assert "Visitor: Do you ship to Canada?" in fake.rewrites[0][-1]["content"]
+    assert "We ship to Europe in 8 days." in fake.requests[0]["messages"][0]["content"]
+    turn = only_turn()
+    [retrieval] = [s for s in turn.steps if s["type"] == "retrieval"]
+    assert retrieval["rewritten"] == "Do you ship to Europe? shipping delivery Europe"
+    assert retrieval["passages"] == [{"article_id": article.id, "label": "Shipping"}]
+    # The rewrite is a model call of the turn, and counts in its cost.
+    assert turn.llm_calls == 2 and turn.input_tokens == 200
+
+
+def test_a_failed_rewrite_searches_the_visitors_words(llm, big_help_center):
+    workspace = workspace_with_llm()
+    ArticleFactory(workspace=workspace, title="Shipping", body="We ship to Canada in 5 days.")
+    fake = llm(final("Yes."))
+    fake.rewrite = ProviderError("down")
+
+    send(VisitorFactory(workspace=workspace), "Do you ship to Canada?")
+
+    assert "We ship to Canada in 5 days." in fake.requests[0]["messages"][0]["content"]
+    assert only_turn().llm_calls == 1
+
+
+def test_no_match_adds_nothing_to_the_prompt(llm, big_help_center):
     workspace = workspace_with_llm()
     ArticleFactory(workspace=workspace, title="Refunds", body="30 days.")
     fake = llm(final("Hello!"))
@@ -192,6 +232,35 @@ def test_no_match_adds_nothing_to_the_prompt(llm):
     assert "From the help center" not in fake.requests[0]["messages"][0]["content"]
     [retrieval] = [s for s in only_turn().steps if s["type"] == "retrieval"]
     assert retrieval["passages"] == []
+
+
+def test_a_small_help_center_is_read_whole_and_cached(llm):
+    workspace = workspace_with_llm()
+    refunds = ArticleFactory(
+        workspace=workspace, title="Refunds", body="# Window\n\n60 days.\n\n# How\n\nEmail us your score."
+    )
+    ArticleFactory(workspace=workspace, title="Draft", body="Secret plans.", published=False)
+    fake = llm(final("Within 60 days: email us your score."))
+
+    send(VisitorFactory(workspace=workspace), "money back?")
+
+    # Nothing searched, so no query was written for it either.
+    assert fake.rewrites == []
+    system = fake.requests[0]["messages"][0]
+    shared = system["content"][: system["cached"]]
+    assert f"[article {refunds.id}] Refunds > Window\n60 days." in shared
+    assert f"[article {refunds.id}] Refunds > How\nEmail us your score." in shared
+    assert "Secret plans" not in system["content"]
+    [retrieval] = [s for s in only_turn().steps if s["type"] == "retrieval"]
+    assert retrieval == {"type": "retrieval", "whole": 2}
+
+
+def test_an_empty_help_center_is_neither_searched_nor_queried(llm):
+    workspace = workspace_with_llm()
+    fake = llm(final("Hello!"))
+    send(VisitorFactory(workspace=workspace), "Do you ship to Canada?")
+    assert fake.rewrites == []
+    assert [s for s in only_turn().steps if s["type"] == "retrieval"] == []
 
 
 def test_passages_of_other_workspaces_and_drafts_never_reach_the_prompt(llm):

@@ -15,7 +15,7 @@ Articles do two jobs: visitors read them in the widget's **Help** tab, and the A
 
 ## Write so that the AI finds it
 
-Articles are split into passages at their headings, and the AI gets the passages that fit the question.
+A small help center, up to about 30,000 characters, is read whole by the AI before every answer, so nothing in it is missed. A bigger one is split into passages at their headings, and the AI gets the passages that fit the question. It searches with the visitor's words and with the question rewritten in full, so follow-ups like "and for Europe?" and other wordings still find the right page.
 
 - **One topic per article,** with a heading for each part.
 - **Use the words your customers use.** Search matches words, so mention other names for the same thing.

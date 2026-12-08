@@ -349,6 +349,20 @@ def test_openrouter_request(http):
     assert fake.body["messages"][3] == {"role": "tool", "tool_call_id": "call.1", "content": "shipped"}
 
 
+@pytest.mark.parametrize("model", ["anthropic/claude-haiku-5.5", "google/gemini-3.8-flash"])
+def test_openrouter_marks_the_shared_prompt_for_caching(http, model):
+    fake = http(SAID_HI["openrouter"])
+    providers.complete("openrouter", "k", model, ASKED, [])
+    shared = len("You are helpful.")
+    assert fake.body["messages"][0] == {
+        "role": "system",
+        "content": [
+            {"type": "text", "text": SYSTEM["content"][:shared], "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": SYSTEM["content"][shared:]},
+        ],
+    }
+
+
 def test_openrouter_reports_cost(http):
     http({**SAID_HI["openrouter"], "usage": {"cost": 0.00042}})
     assert providers.complete("openrouter", "k", "m", [], []).cost == Decimal("0.00042")

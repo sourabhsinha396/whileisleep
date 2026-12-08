@@ -41,6 +41,9 @@ RECOMMENDED = {
 }
 # What it knows in a message; the rest is there for the other providers.
 FIELDS = ("role", "content", "tool_calls", "tool_call_id")
+# Makers whose models cache only the part of the prompt marked for it. The others cache by
+# themselves.
+MARKED_CACHE = ("anthropic/", "google/")
 
 
 def _call(method: str, path: str, api_key: str, **kwargs) -> dict:
@@ -64,7 +67,20 @@ def _usage(data: dict) -> dict:
     }
 
 
-def _message(message: dict) -> dict:
+def _system(message: dict, model: str) -> dict:
+    """The shared start of the prompt marked for caching, where the model needs that."""
+    text, shared = message.get("content", ""), message.get("cached") or 0
+    if not model.startswith(MARKED_CACHE) or not text[:shared].strip():
+        return {"role": "system", "content": text}
+    blocks = [{"type": "text", "text": text[:shared], "cache_control": {"type": "ephemeral"}}]
+    if text[shared:].strip():
+        blocks.append({"type": "text", "text": text[shared:]})
+    return {"role": "system", "content": blocks}
+
+
+def _message(message: dict, model: str) -> dict:
+    if message.get("role") == "system":
+        return _system(message, model)
     if message.get("native"):
         # Reasoning details included, so the model continues from them.
         return message["native"]
@@ -80,7 +96,7 @@ def complete(
 ) -> base.Completion:
     body = {
         "model": model,
-        "messages": [_message(message) for message in messages],
+        "messages": [_message(message, model) for message in messages],
         "tools": tools,
         "tool_choice": "auto",
         "max_tokens": MAX_TOKENS,

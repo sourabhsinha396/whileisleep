@@ -27,6 +27,7 @@ The technical reference: integration, security and internals. For what the produ
 - **Visitors**: who's on your site now, and what page they're on; message them first.
 - **Knowledge base**: articles in the widget's Help tab. They are split into passages and indexed with
   Postgres full-text search, so the AI reads the section that answers a question, not whole articles.
+  A small help center (up to `KNOWLEDGE_WHOLE_CHARS` of text) isn't searched: the AI reads all of it.
   Written in a small visual editor and stored as Markdown; the AI reads a picture's description.
 - **Images**: the workspace's logo and teammates' photos, in the server's S3-compatible bucket, and article pictures,
   in the customer's own. Every upload is checked and saved again as an image, in folders:
@@ -80,9 +81,13 @@ The technical reference: integration, security and internals. For what the produ
 1. **Rules.** A rule with a fixed reply answers on its own: no model call.
 2. **Nobody replies** if the AI is off or a person has the conversation.
 3. **Limits.** Past the daily AI cap the conversation goes to a person.
-4. **The AI.** A burst of quick messages is answered once, by the newest. The help center is searched with the visitor's message first, and the best passages go
-   into the prompt, so a question the help center answers takes one model call. If the model is
-   unavailable, a help center search answers instead.
+4. **The AI.** A burst of quick messages is answered once, by the newest. A small help center goes
+   into the prompt whole. A bigger one is searched first, twice: with the visitor's message, and
+   with the message rewritten by one short model call into a full question in the help center's
+   language, with the words its pages likely use ("and for Europe?" becomes "Is the B2 pack sold in
+   Europe? shipping countries"). The two result lists are merged by reciprocal rank fusion, and the
+   best passages go into the prompt, so a question the help center answers takes one model call.
+   If the model is unavailable, a help center search answers instead.
 
 Stages 1 to 3 run inside the visitor's request. The AI stage is a **Celery job** on Redis
 (`backend/apps/agent/tasks.py`), so the request returns at once and a worker writes the reply:
@@ -94,7 +99,9 @@ Stages 1 to 3 run inside the visitor's request. The AI stage is a **Celery job**
 - once a minute a sweep re-runs the pipeline for any message whose job was lost.
 
 The prompt is ordered from what never changes (the business's instructions) to what changes every
-message (passages, a rule's instruction), so providers can cache its beginning.
+message (passages, a rule's instruction), so providers can cache its beginning. A small help
+center read whole is part of that cached beginning. Anthropic models, direct or through OpenRouter,
+and Gemini models through OpenRouter get the cached part marked; the others cache by themselves.
 
 ## Live updates (`backend/apps/realtime`)
 

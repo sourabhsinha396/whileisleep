@@ -140,6 +140,9 @@ AGENT_MEMORY_SUMMARY_CHARS = 500
 SEARCH_LANGUAGE = "english"
 # How much article text one search hands the AI, in characters (about 4 per token).
 KNOWLEDGE_BUDGET_CHARS = 5000
+# A help center whose text is at most this long is given to the AI whole, in the cached part of
+# its prompt, instead of searched: nothing can be missed. About 8,000 tokens.
+KNOWLEDGE_WHOLE_CHARS = 30000
 
 # A visitor writing after this long a silence starts a new conversation (old ones stay in
 # the inbox but stop feeding the AI).

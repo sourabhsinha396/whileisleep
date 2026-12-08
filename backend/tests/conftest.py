@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.test import Client
 
-from apps.agent import providers
+from apps.agent import providers, queries
 from apps.billing import services as billing_services
 from whileisleep import outbound
 
@@ -216,6 +216,9 @@ def final(reply: str, article_ids=(), offer_human=False) -> dict:
     return assistant(tool_call("reply_to_visitor", args, id="call_final"))
 
 
+REWRITE_PROMPT_START = queries.PROMPT[:40]
+
+
 class FakeLlm:
     """Returns scripted messages in order and records each request. Each response counts as
     `usage` tokens, so tests can check what a reply cost."""
@@ -224,8 +227,18 @@ class FakeLlm:
         self.responses = list(responses)
         self.requests = []
         self.usage = usage or {"input_tokens": 100, "cached_tokens": 0, "output_tokens": 20}
+        # Search-query rewrites (apps.agent.queries) are answered apart from the script: with
+        # `rewrite` when set, otherwise the visitor's last line, so search runs on their words.
+        self.rewrite: str | Exception | None = None
+        self.rewrites = []
 
     def complete(self, provider, api_key, model, messages, tools, timeout):
+        if messages and str(messages[0].get("content", "")).startswith(REWRITE_PROMPT_START):
+            self.rewrites.append(list(messages))
+            if isinstance(self.rewrite, Exception):
+                raise self.rewrite
+            last = messages[-1]["content"].splitlines()[-1].removeprefix("Visitor: ")
+            return providers.Completion(message={"role": "assistant", "content": self.rewrite or last}, **self.usage)
         self.requests.append(
             {
                 "provider": provider,

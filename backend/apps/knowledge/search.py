@@ -15,7 +15,8 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank
-from django.db.models import F
+from django.db.models import F, Sum
+from django.db.models.functions import Length
 
 from .models import Article, Chunk
 
@@ -30,6 +31,8 @@ STOPWORDS = {
 MAX_TERMS = 16
 # At most this many passages from one article, so one long article can't fill the budget.
 PER_ARTICLE = 2
+# Reciprocal rank fusion's usual constant: how much the first places outweigh the rest.
+FUSION_K = 60
 
 
 @dataclass(frozen=True)
@@ -82,17 +85,32 @@ def ranked(workspace, query: str, prefix: bool = False):
     )
 
 
-def passages(workspace, query: str, limit: int = 6, budget_chars: int | None = None) -> list[Passage]:
-    """The best passages for a question, at most `limit` and within `budget_chars` of text."""
-    rows = ranked(workspace, query)
-    if rows is None:
-        return []
+def passages(workspace, query: str | list[str], limit: int = 6, budget_chars: int | None = None) -> list[Passage]:
+    """The best passages for a question, at most `limit` and within `budget_chars` of text.
+
+    Several queries (the visitor's words, and the same question rewritten) are searched each,
+    and their results merged by reciprocal rank fusion: a passage near the top of either list,
+    or fairly high in both, comes first. Ranks, not scores, are added, as scores of different
+    queries don't compare.
+    """
+    queries = [query] if isinstance(query, str) else query
     budget = settings.KNOWLEDGE_BUDGET_CHARS if budget_chars is None else budget_chars
+    # Read a few more than needed: some are skipped for their article or their size.
+    lists = [list(rows[: limit * 4]) for q in queries if (rows := ranked(workspace, q)) is not None]
+    if not lists:
+        return []
+    fused: dict[int, float] = {}
+    chunks: dict[int, Chunk] = {}
+    for rows in lists:
+        for place, chunk in enumerate(rows):
+            fused[chunk.pk] = fused.get(chunk.pk, 0.0) + 1 / (FUSION_K + place)
+            chunks.setdefault(chunk.pk, chunk)
+    order = sorted(fused, key=lambda pk: (-fused[pk], chunks[pk].article_id, chunks[pk].position))
     found: list[Passage] = []
     per_article: dict[int, int] = {}
     used = 0
-    # Read a few more than needed: some are skipped for their article or their size.
-    for chunk in rows[: limit * 4]:
+    for pk in order:
+        chunk = chunks[pk]
         if per_article.get(chunk.article_id, 0) >= PER_ARTICLE:
             continue
         size = len(chunk.text)
@@ -100,10 +118,24 @@ def passages(workspace, query: str, limit: int = 6, budget_chars: int | None = N
             continue
         per_article[chunk.article_id] = per_article.get(chunk.article_id, 0) + 1
         used += size
-        found.append(Passage(chunk.article_id, chunk.title, chunk.heading, chunk.text, float(chunk.rank)))
+        found.append(Passage(chunk.article_id, chunk.title, chunk.heading, chunk.text, fused[pk]))
         if len(found) >= limit:
             break
     return found
+
+
+def everything(workspace, max_chars: int) -> list[Passage] | None:
+    """Every passage of the published help center in reading order, when its text fits in
+    `max_chars`: then the AI can simply read all of it, and miss nothing a search would.
+    Empty for an empty help center, None for one too big to read whole."""
+    chunks = Chunk.objects.filter(workspace=workspace, article__published=True)
+    size = chunks.aggregate(size=Sum(Length("text")))["size"] or 0
+    if size > max_chars:
+        return None
+    return [
+        Passage(c.article_id, c.title, c.heading, c.text, 0.0)
+        for c in chunks.order_by("article_id", "position").only("article_id", "title", "heading", "text")
+    ]
 
 
 def search(workspace, query: str, limit: int = 3, prefix: bool = False) -> list[Article]:

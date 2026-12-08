@@ -245,6 +245,39 @@ def test_passages_follow_the_configured_default_budget(settings):
     assert len(search.passages(workspace, "refund")) == 1
 
 
+@pytestmark_db
+def test_several_queries_are_searched_and_merged():
+    workspace = WorkspaceFactory()
+    refund = ArticleFactory(workspace=workspace, title="Refunds", body="We refund within 14 days.")
+    login = ArticleFactory(workspace=workspace, title="Sign in", body="Reset your password to sign in.")
+    found = search.passages(workspace, ["money back please", "refund"])
+    assert [p.article_id for p in found] == [refund.id]
+    both = search.passages(workspace, ["refund", "password"])
+    assert {p.article_id for p in both} == {refund.id, login.id}
+
+
+@pytestmark_db
+def test_a_passage_both_queries_find_comes_first():
+    workspace = WorkspaceFactory()
+    ArticleFactory(workspace=workspace, title="Refund", body="refund refund")
+    both = ArticleFactory(workspace=workspace, title="Refund by card", body="a card refund")
+    ArticleFactory(workspace=workspace, title="Card", body="card card")
+    [first, *_] = search.passages(workspace, ["refund", "card"])
+    assert first.article_id == both.id
+
+
+@pytestmark_db
+def test_the_whole_help_center_is_read_when_it_is_small():
+    workspace = WorkspaceFactory()
+    second = ArticleFactory(workspace=workspace, title="B", body="# One\n\nfirst part\n\n# Two\n\nsecond part")
+    ArticleFactory(workspace=workspace, title="Draft", body="not yet", published=False)
+    found = search.everything(workspace, max_chars=10_000)
+    assert [p.article_id for p in found] == [second.id, second.id]
+    assert "first part" in found[0].text and "second part" in found[1].text
+    assert search.everything(workspace, max_chars=5) is None
+    assert search.everything(WorkspaceFactory(), max_chars=0) == []
+
+
 # --- Through the APIs ---
 
 

@@ -7,7 +7,7 @@ from apps.agent.turns import status_text
 from apps.realtime import bus
 
 from .conftest import assistant, final, tool_call
-from .factories import MessageFactory, OrganizationFactory, ToolFactory
+from .factories import ArticleFactory, MessageFactory, OrganizationFactory, ToolFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -18,12 +18,24 @@ def ask(body: str, ready: bool = True):
     ).conversation
 
 
+@pytest.fixture
+def searched(settings):
+    """A help center too big to read whole, so each reply searches it first."""
+    settings.KNOWLEDGE_WHOLE_CHARS = 0
+
+    def add(conversation):
+        ArticleFactory(workspace=conversation.workspace, title="Orders", body="Orders ship in 2 days.")
+        return conversation
+
+    return add
+
+
 def statuses(listener) -> list[str]:
     return [e["data"]["text"] for e in listener.events() if e["event"] == "status"]
 
 
-def test_the_visitor_sees_each_step_then_the_status_clears(llm, listen, monkeypatch):
-    conversation = ask("Where is order 1234?")
+def test_the_visitor_sees_each_step_then_the_status_clears(llm, listen, monkeypatch, searched):
+    conversation = searched(ask("Where is order 1234?"))
     ToolFactory(workspace=conversation.workspace, name="get_order_v2", url="https://shop.example.com/api/orders")
     monkeypatch.setattr(http_tools, "run", lambda tool, inputs, visitor: ('{"status": "shipped"}', False))
     llm(assistant(tool_call("get_order_v2", {"id": "1234"})), final("It has shipped."))
@@ -41,8 +53,8 @@ def test_the_visitor_sees_each_step_then_the_status_clears(llm, listen, monkeypa
     ]
 
 
-def test_the_inbox_sees_the_same_status(llm, listen):
-    conversation = ask("Hi")
+def test_the_inbox_sees_the_same_status(llm, listen, searched):
+    conversation = searched(ask("Hi"))
     llm(final("Hello!"))
     inbox = listen(bus.workspace_channel(conversation.workspace_id))
     bot.reply(conversation.id)

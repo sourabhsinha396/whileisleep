@@ -28,6 +28,10 @@ The technical reference: integration, security and internals. For what the produ
 - **Knowledge base**: articles in the widget's Help tab. They are split into passages and indexed with
   Postgres full-text search, so the AI reads the section that answers a question, not whole articles.
   A small help center (up to `KNOWLEDGE_WHOLE_CHARS` of text) isn't searched: the AI reads all of it.
+  In a bigger one, passages are also embedded (pgvector, 768 numbers each) with the organization's own
+  OpenAI, OpenRouter or Gemini key, by a Celery job after an article is saved, so search matches meaning
+  as well as words. An organization with only Anthropic keys searches by words: Anthropic has no embeddings.
+  A failed or missing embedding never blocks search; the next search queues the job again.
   Written in a small visual editor and stored as Markdown; the AI reads a picture's description.
 - **Images**: the workspace's logo and teammates' photos, in the server's S3-compatible bucket, and article pictures,
   in the customer's own. Every upload is checked and saved again as an image, in folders:
@@ -85,7 +89,8 @@ The technical reference: integration, security and internals. For what the produ
    into the prompt whole. A bigger one is searched first, twice: with the visitor's message, and
    with the message rewritten by one short model call into a full question in the help center's
    language, with the words its pages likely use ("and for Europe?" becomes "Is the B2 pack sold in
-   Europe? shipping countries"). The two result lists are merged by reciprocal rank fusion, and the
+   Europe? shipping countries"). With embeddings, the rewritten question is also embedded and the
+   nearest passages by meaning make a third list. The lists are merged by reciprocal rank fusion, and the
    best passages go into the prompt, so a question the help center answers takes one model call.
    If the model is unavailable, a help center search answers instead.
 
@@ -241,8 +246,8 @@ conversation (also a button in the chat header), and `reset()` on sign-out.
 
 ## Test
 
-Backend tests run on Postgres (the `db` service from `docker compose up -d db` in `backend/`); they need no
-`.env` and make no network calls.
+Backend tests run on Postgres with pgvector (the `db` service from `docker compose up -d db` in `backend/`);
+they need no `.env` and make no network calls (embeddings are faked).
 
 ```sh
 cd backend && uv run pytest -n 4 && uv run ruff check . && uv run ruff format --check .
@@ -259,4 +264,3 @@ builds the production images.
 - The inbox showing each reply's Turn (rule, passages, tools, tokens, cost) and the attributes panel.
 - Dashboard sessions in httpOnly cookies, and login tokens hashed in the database.
 - Tool result shaping (keep only named fields) and per-tool approval before actions that change data.
-- Optional vector search next to full-text search.

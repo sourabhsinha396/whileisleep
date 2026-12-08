@@ -198,6 +198,8 @@ CELERY_TASK_ROUTES = {
     "apps.integrations.tasks.*": {"queue": "integrations"},
     # Emails wait on Brevo.
     "apps.accounts.tasks.*": {"queue": "integrations"},
+    # Help center passages wait on the organization's embeddings provider.
+    "apps.knowledge.tasks.embed_passages": {"queue": "integrations"},
 }
 # How many of that worker's threads may be sending events at once; the rest are for replies coming
 # in and for the dashboard. Half of its --concurrency.

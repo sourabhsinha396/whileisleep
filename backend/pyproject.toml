@@ -12,6 +12,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "gunicorn>=27.0.1",
     "httpx>=0.28.1",
+    "pgvector>=0.5.1",
     "pillow>=12",
     "psycopg[binary]>=3.3.9",
     "pyjwt>=2.10",
@@ -40,6 +41,7 @@ testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
 # fakeredis passes redis-py an argument redis-py has deprecated; not ours to fix.
 filterwarnings = ["ignore:Call to '__init__' function with deprecated usage:DeprecationWarning"]
+markers = ["real_embeddings: the embeddings client itself is under test, so conftest leaves it alone"]
 
 [tool.ruff]
 line-length = 120

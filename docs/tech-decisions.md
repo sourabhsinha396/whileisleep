@@ -4,6 +4,18 @@ Technical decisions made by the project owner, newest first. Each says what was 
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Product decisions are in [product-decisions.md](product-decisions.md).
 
+## 2026-12-08: Help center search by meaning, with pgvector and the customer's own key
+
+**Decision.** Postgres runs the `pgvector/pgvector:pg17-trixie` image. Passages of help centers too big to read
+whole are embedded with the organization's own OpenAI, OpenRouter or Gemini key, and search merges meaning with
+word search. Small help centers are not embedded. There is no vector index: each search scans one workspace's
+passages exactly. The `trixie` tag matches the Debian, and so the text collation, of the `postgres:17` image the
+existing data was made with.
+
+**Why.** Customers pay $1, so no AI cost may fall on us: embeddings use the customer's key and cost them
+fractions of a cent. It must suit any company's help center, not a test set. The plain `pg17` tag is on an older
+Debian, and Postgres refuses to make databases from data made with a newer collation.
+
 ## 2026-11-25: pm2 runs the frontend, and Docker Compose is in backend/
 
 **Decision.** The frontend is not in Docker Compose: pm2 runs it in production. `docker-compose.yaml` is in `backend/` and reads only

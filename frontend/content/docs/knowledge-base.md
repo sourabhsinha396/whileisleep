@@ -17,8 +17,10 @@ Articles do two jobs: visitors read them in the widget's **Help** tab, and the A
 
 A small help center, up to about 30,000 characters, is read whole by the AI before every answer, so nothing in it is missed. A bigger one is split into passages at their headings, and the AI gets the passages that fit the question. It searches with the visitor's words and with the question rewritten in full, so follow-ups like "and for Europe?" and other wordings still find the right page.
 
+If your AI uses an OpenAI, OpenRouter or Gemini key, a bigger help center is also searched by meaning: "I can't get in" finds your page about signing in, even with no word in common. This uses your key once per passage when an article is saved, and a tiny amount per question; it costs well under a cent for most help centers. With only a Claude key, search matches words.
+
 - **One topic per article,** with a heading for each part.
-- **Use the words your customers use.** Search matches words, so mention other names for the same thing.
+- **Use the words your customers use.** Search by meaning helps, but naming other words for the same thing still helps most.
 - **Each part should make sense alone.** "It takes 5 days" is lost without its heading; "Shipping to Canada takes 5 days" is not.
 - **Write out exceptions and numbers.** The AI doesn't fill gaps.
 - **Describe images.** The AI reads the description, not the picture.

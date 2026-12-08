@@ -21,3 +21,12 @@ def delete_from_bucket(bucket_id: int, name: str) -> None:
         buckets.delete(bucket, name)
     except buckets.BucketError as error:
         logger.warning("Could not delete %s from a customer's bucket: %s", name, error)
+
+
+@shared_task
+def embed_passages(workspace_id: int) -> int:
+    """Help center passages as vectors (apps.knowledge.embedding). On the queue of jobs that
+    wait on outside services (settings.CELERY_TASK_ROUTES)."""
+    from .embedding import embed_workspace
+
+    return embed_workspace(workspace_id)

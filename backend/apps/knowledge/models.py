@@ -5,7 +5,9 @@ from django.contrib.postgres.search import SearchVectorField
 from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from pgvector.django import VectorField
 
+from apps.agent.embeddings import DIMENSIONS
 from apps.workspaces.models import Bucket, Workspace
 from whileisleep import images
 from whileisleep.folders import article_image
@@ -96,6 +98,11 @@ class Chunk(models.Model):
     text = models.TextField(blank=True)
     # Postgres full-text vector of title and heading (weighted high) and text.
     search = SearchVectorField(null=True)
+    # Its meaning as a vector (apps.knowledge.embedding), and the model that made it: vectors
+    # from different models don't compare. Empty until embedded, and for a help center small
+    # enough to be read whole.
+    embedding = VectorField(dimensions=DIMENSIONS, null=True, blank=True)
+    embedded_with = models.CharField(max_length=100, blank=True, default="")
 
     class Meta:
         ordering = ["article_id", "position"]

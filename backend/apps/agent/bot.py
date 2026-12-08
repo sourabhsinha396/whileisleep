@@ -28,6 +28,7 @@ from django.db.models import Exists, OuterRef, Q
 from apps.conversations import attachments, attributes
 from apps.conversations.models import Attachment, Conversation, Message
 from apps.conversations.services import add_message, request_human
+from apps.knowledge import embedding
 from apps.knowledge.models import Article
 from apps.knowledge.search import everything, passages, search
 
@@ -502,8 +503,8 @@ def final_answer(arguments: dict, results: dict, known: str) -> dict:
 
 def prefetch(conversation: Conversation, history: list[dict], chain: Chain, recorder: Recorder) -> list:
     """Help center passages for the visitor's message, found before the model is asked: for
-    their words, and for the same question rewritten with the chat so far (apps.agent.queries),
-    merged."""
+    their words, for the same question rewritten with the chat so far (apps.agent.queries), and
+    by meaning when the help center has vectors (apps.knowledge.embedding), merged."""
     recorder.doing("retrieval")
     question = attachments.without_notes(history[-1]["content"])
     said = [*history[:-1], {**history[-1], "content": question}]
@@ -511,11 +512,14 @@ def prefetch(conversation: Conversation, history: list[dict], chain: Chain, reco
     if rewrite.completion is not None:
         recorder.completion(rewrite.completion, rewrite.choice.slug)
     asked = [question] if rewrite.query == question else [question, rewrite.query]
-    found = passages(conversation.workspace, asked, limit=PREFETCH_PASSAGES)
+    # The rewrite says it all, in the help center's language: the best text to match meaning.
+    meaning = embedding.query_vector(conversation.workspace, rewrite.query)
+    found = passages(conversation.workspace, asked, limit=PREFETCH_PASSAGES, meaning=meaning)
     recorder.step(
         "retrieval",
         query=clip(question, 200),
         rewritten=clip(rewrite.query, 300),
+        meaning=meaning is not None,
         passages=[{"article_id": p.article_id, "label": p.label} for p in found],
     )
     return found
@@ -650,7 +654,8 @@ def tell_team_about_pictures(conversation: Conversation, error: ProviderError, r
 
 def call_tool(conversation: Conversation, tools: dict[str, Tool], name: str, inputs: dict) -> tuple[str, bool]:
     if name == "search_knowledge_base":
-        found = passages(conversation.workspace, str(inputs.get("query", "")))
+        query = str(inputs.get("query", ""))
+        found = passages(conversation.workspace, query, meaning=embedding.query_vector(conversation.workspace, query))
         if not found:
             return "No matching articles.", False
         return json.dumps(

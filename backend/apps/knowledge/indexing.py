@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.postgres.search import SearchVector
 from django.db import transaction
 
-from . import chunking
+from . import chunking, embedding
 from .models import Article, Chunk
 
 
@@ -37,6 +37,9 @@ def index_article(article: Article) -> int:
         for position, piece in enumerate(pieces)
     )
     Chunk.objects.filter(article=article).update(search=search_vector())
+    # The new passages have no vectors yet; a help center too small to need them is skipped there.
+    workspace_id = article.workspace_id
+    transaction.on_commit(lambda: embedding.queue(workspace_id))
     return len(pieces)
 
 

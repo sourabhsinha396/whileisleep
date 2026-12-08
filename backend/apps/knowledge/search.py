@@ -8,6 +8,9 @@ Two callers:
 A visitor's question is a sentence, not a query, so the words are OR-ed and ranked: a
 passage matching more of them, or matching in its title or headings, comes first. Needing
 every word (AND) would find nothing for "how long do refunds usually take please".
+
+The AI's search can also match meaning: passages nearest the question's vector
+(apps.knowledge.embedding) are one more ranked list, merged with the others.
 """
 
 import unicodedata
@@ -17,6 +20,7 @@ from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models import F, Sum
 from django.db.models.functions import Length
+from pgvector.django import CosineDistance
 
 from .models import Article, Chunk
 
@@ -82,21 +86,43 @@ def ranked(workspace, query: str, prefix: bool = False):
         Chunk.objects.filter(workspace=workspace, article__published=True, search=ts)
         .annotate(rank=SearchRank(F("search"), ts))
         .order_by("-rank", "article_id", "position")
+        .defer("embedding")
     )
 
 
-def passages(workspace, query: str | list[str], limit: int = 6, budget_chars: int | None = None) -> list[Passage]:
+def nearest(workspace, meaning: tuple[str, list[float]]):
+    """Passages of published articles closest in meaning to a (space, vector), closest first.
+    An exact scan of one workspace's passages: no approximate index, which with the workspace
+    filter could return fewer than asked for."""
+    space, vector = meaning
+    return (
+        Chunk.objects.filter(workspace=workspace, article__published=True, embedded_with=space)
+        .exclude(embedding=None)
+        .order_by(CosineDistance("embedding", vector), "article_id", "position")
+        .defer("embedding")
+    )
+
+
+def passages(
+    workspace,
+    query: str | list[str],
+    limit: int = 6,
+    budget_chars: int | None = None,
+    meaning: tuple[str, list[float]] | None = None,
+) -> list[Passage]:
     """The best passages for a question, at most `limit` and within `budget_chars` of text.
 
     Several queries (the visitor's words, and the same question rewritten) are searched each,
     and their results merged by reciprocal rank fusion: a passage near the top of either list,
     or fairly high in both, comes first. Ranks, not scores, are added, as scores of different
-    queries don't compare.
+    queries don't compare. `meaning`, the question's vector, adds the passages nearest to it.
     """
     queries = [query] if isinstance(query, str) else query
     budget = settings.KNOWLEDGE_BUDGET_CHARS if budget_chars is None else budget_chars
     # Read a few more than needed: some are skipped for their article or their size.
     lists = [list(rows[: limit * 4]) for q in queries if (rows := ranked(workspace, q)) is not None]
+    if meaning is not None:
+        lists.append(list(nearest(workspace, meaning)[: limit * 4]))
     if not lists:
         return []
     fused: dict[int, float] = {}

@@ -117,7 +117,9 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:17
+    # Postgres 17 with the pgvector extension (help center search by meaning). Trixie: the same
+    # Debian, so the same text collation, as the postgres:17 image the data was made with.
+    image: pgvector/pgvector:pg17-trixie
     # POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD.
     env_file:
       - .env

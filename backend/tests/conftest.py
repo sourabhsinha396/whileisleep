@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.test import Client
 
-from apps.agent import providers, queries
+from apps.agent import embeddings, providers, queries
 from apps.billing import services as billing_services
 from whileisleep import outbound
 
@@ -51,6 +51,47 @@ def no_real_http(monkeypatch):
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
     monkeypatch.setattr(URLLib3Session, "send", refuse_s3)
+
+
+@pytest.fixture(autouse=True)
+def no_embeddings(request, monkeypatch):
+    """Saving an article queues the embedding of its passages, and that job runs inside the
+    test. Unless a test asks for `fake_embeddings` (or tests the client itself, marked
+    `real_embeddings`), embedding fails the way a provider would, and search uses words alone."""
+    if "fake_embeddings" in request.fixturenames or request.node.get_closest_marker("real_embeddings"):
+        return
+
+    def fail(*args, **kwargs):
+        raise providers.ProviderError("No embeddings in tests.")
+
+    monkeypatch.setattr(embeddings, "embed", fail)
+
+
+# The fake's meaning of a text: which of these topics its words are about.
+TOPICS = [("sign", "login", "log in", "get in", "password"), ("ship", "deliver", "parcel"), ("refund", "money back")]
+
+
+def topic_vector(text: str) -> list[float]:
+    vector = [0.0] * embeddings.DIMENSIONS
+    lowered = text.lower()
+    hits = [n for n, words in enumerate(TOPICS) if any(word in lowered for word in words)]
+    for n in hits or [len(TOPICS)]:
+        vector[n] = 1.0
+    return vector
+
+
+@pytest.fixture
+def fake_embeddings(monkeypatch):
+    """Embeddings by topic (TOPICS): texts about the same thing are close whatever their words.
+    The list holds each call's (texts, query)."""
+    calls = []
+
+    def embed(embedder, texts, query=False):
+        calls.append((list(texts), query))
+        return [topic_vector(text) for text in texts]
+
+    monkeypatch.setattr(embeddings, "embed", embed)
+    return calls
 
 
 @pytest.fixture

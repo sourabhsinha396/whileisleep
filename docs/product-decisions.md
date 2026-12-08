@@ -4,6 +4,17 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: Tools that change data ask the visitor first; no procedures, no AI grading
+
+**Decision.** A tool can be marked "Ask the visitor first" (on by default for new POST tools): the AI
+says what it will do, and the tool runs only after the visitor presses Yes. There is no step-by-step
+procedure builder: playbooks, working memory, rules and choice buttons already cover it. There is no
+automatic quality score that sends each conversation to a model; the performance page uses free signals.
+A feature that costs customers real money per use must be off by default, behind a toggle.
+
+**Why.** Customers pay $1 and bring their own AI key, so every extra model call is their money, and
+the product should stay simple. Before building a feature, check whether what exists already covers it.
+
 ## 2026-12-08: The AI agent remembers a conversation across its turns
 
 **Decision.** Within one conversation the AI carries what it has already learned to the visitor's

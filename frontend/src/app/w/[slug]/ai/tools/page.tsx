@@ -11,7 +11,7 @@ import { api, type Tool } from "@/lib/api";
 import { rowsToSchema, schemaToRows, urlPlaceholders, type InputRow, type InputType } from "@/lib/tool-schema";
 import { usePoll } from "@/lib/use-poll";
 
-const EMPTY: ToolDraft = { name: "", description: "", method: "GET", url: "", inputs: [], headers: [], enabled: true };
+const EMPTY: ToolDraft = { name: "", description: "", method: "GET", url: "", inputs: [], headers: [], confirm_first: false, enabled: true };
 
 const METHODS = (["GET", "POST"] as const).map((value) => ({ value, label: value }));
 const INPUT_TYPES = (["string", "integer", "number", "boolean"] satisfies InputType[]).map((value) => ({ value, label: value }));
@@ -25,6 +25,7 @@ interface ToolDraft {
   inputs: InputRow[];
   headers: { key: string; value: string }[];
   savedHeaderNames?: string[];
+  confirm_first: boolean;
   enabled: boolean;
 }
 
@@ -45,6 +46,7 @@ export default function ToolsPage() {
       inputs: schemaToRows(tool.input_schema),
       headers: [],
       savedHeaderNames: tool.header_names,
+      confirm_first: tool.confirm_first,
       enabled: tool.enabled,
     });
   }
@@ -52,6 +54,11 @@ export default function ToolsPage() {
   /** Turning an MCP tool on approves its definition as the server sends it now. */
   async function approve(tool: Tool, enabled: boolean) {
     await api(`${base}/${tool.id}/approve`, { method: "POST", body: { enabled } });
+    reload();
+  }
+
+  async function askFirst(tool: Tool, confirm_first: boolean) {
+    await api(`${base}/${tool.id}/confirm-first`, { method: "POST", body: { confirm_first } });
     reload();
   }
 
@@ -82,7 +89,13 @@ export default function ToolsPage() {
                   {tool.mcp_server_id ? tool.description : `${tool.method} ${tool.url}`}
                 </p>
               </div>
-              {tool.mcp_server_id !== null && !tool.read_only && <Badge tone="warning">Can change data</Badge>}
+              {tool.mcp_server_id !== null && !tool.read_only && !tool.confirm_first && <Badge tone="warning">Can change data</Badge>}
+              {tool.confirm_first && <Badge>Asks the visitor first</Badge>}
+              {canEdit && tool.mcp_server_id !== null && !tool.read_only && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="The visitor presses Yes before the agent runs it.">
+                  <input type="checkbox" checked={tool.confirm_first} onChange={(e) => askFirst(tool, e.target.checked)} /> Ask first
+                </label>
+              )}
               {tool.enabled && tool.needs_review && <Badge tone="danger">Changed: review</Badge>}
               {!tool.enabled && <span className="text-xs text-muted-foreground">Off</span>}
               {canEdit && tool.mcp_server_id === null && (
@@ -150,6 +163,7 @@ function ToolEditor({ initial, base, onClose, onSaved }: { initial: ToolDraft; b
       url: d.url,
       input_schema: rowsToSchema(d.inputs),
       headers: Object.fromEntries(d.headers.filter((h) => h.key.trim()).map((h) => [h.key.trim(), h.value])),
+      confirm_first: d.confirm_first,
       enabled: d.enabled,
     };
   }
@@ -213,13 +227,29 @@ function ToolEditor({ initial, base, onClose, onSaved }: { initial: ToolDraft; b
       </Field>
       <div className="grid grid-cols-[110px_1fr] gap-3">
         <Field label="Method">
-          <Select value={d.method} options={METHODS} onChange={(method) => setD({ ...d, method })} />
+          <Select
+            value={d.method}
+            options={METHODS}
+            // A new POST tool asks the visitor first unless the owner says otherwise.
+            onChange={(method) => setD({ ...d, method, confirm_first: d.id ? d.confirm_first : method === "POST" })}
+          />
         </Field>
         <Field label="URL" hint="{input} fills an input. {visitor.email}, {visitor.name} and {visitor.id} come from the visitor, never from the AI.">
           <input className={clsx(inputClass, "font-mono")} placeholder="https://api.example.com/products" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
         </Field>
       </div>
       {missing.length > 0 && <p className="text-sm text-warning">Add an input named {missing.join(", ")} for the URL placeholder.</p>}
+      {(d.method === "POST" || d.confirm_first) && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={d.confirm_first} onChange={(e) => setD({ ...d, confirm_first: e.target.checked })} />
+          <span>
+            Ask the visitor first
+            <span className="block text-xs text-muted-foreground">
+              For tools that change something, like a refund or a cancellation. The agent says what it will do, and the tool runs only when the visitor presses Yes.
+            </span>
+          </span>
+        </label>
+      )}
 
       <div>
         <p className="mb-1 text-sm font-medium">Inputs the agent fills</p>

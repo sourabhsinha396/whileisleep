@@ -27,6 +27,7 @@ TOOL_FIELDS = (
     "url",
     "input_schema",
     "allow_unverified_identity",
+    "confirm_first",
     "enabled",
 )
 RESERVED = {t["name"] for t in BUILTIN_TOOLS} | {PLAYBOOK_TOOL}
@@ -40,6 +41,7 @@ class ToolIn(Schema):
     input_schema: dict[str, Any] = {"type": "object", "properties": {}}
     headers: dict[str, str] = {}
     allow_unverified_identity: bool = False
+    confirm_first: bool = False
     enabled: bool = True
 
 
@@ -53,6 +55,8 @@ class ToolOut(Schema):
     # Names only: header values are secrets.
     header_names: list[str]
     allow_unverified_identity: bool
+    # Runs only after the visitor presses Yes (apps.agent.confirm).
+    confirm_first: bool
     enabled: bool
     created_at: datetime
     # Set for tools that come from an MCP server; those are switched on with /approve.
@@ -65,6 +69,10 @@ class ToolOut(Schema):
 
 class ToolApproveIn(Schema):
     enabled: bool
+
+
+class ToolConfirmIn(Schema):
+    confirm_first: bool
 
 
 class ToolTestIn(Schema):
@@ -150,6 +158,15 @@ def approve(request, workspace_id: int, tool_id: int, payload: ToolApproveIn):
     if not tool.mcp_server_id:
         raise HttpError(400, "Only tools from an MCP server are approved this way.")
     return tool_out(mcp_tools.approve(tool, payload.enabled))
+
+
+@router.post("/workspaces/{workspace_id}/tools/{tool_id}/confirm-first", response=ToolOut)
+def confirm_first(request, workspace_id: int, tool_id: int, payload: ToolConfirmIn):
+    """Whether the visitor must press Yes before the tool runs. Also for MCP tools, which can't be edited."""
+    tool = get_object_or_404(Tool, pk=tool_id, workspace=owner_workspace(request.auth, workspace_id))
+    tool.confirm_first = payload.confirm_first
+    tool.save(update_fields=["confirm_first"])
+    return tool_out(tool)
 
 
 @router.post("/workspaces/{workspace_id}/tools/{tool_id}/test", response=ToolTestOut)

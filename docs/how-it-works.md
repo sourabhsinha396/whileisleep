@@ -49,6 +49,9 @@ The technical reference: integration, security and internals. For what the produ
 - **AI agent and tools**: the LLM answers visitors. Each workspace adds **tools** (HTTP endpoints on its
   own systems: product search, stock, order status…) so the agent looks facts up instead of guessing.
   Built in: `search_knowledge_base`, `handoff_to_human`, and `reply_to_visitor` (how the model finishes).
+  A tool marked **ask the visitor first** (`Tool.confirm_first`) isn't run when the model calls it: the
+  call is kept on the reply, which gets Yes/No buttons, and the reply job after a Yes runs that kept call,
+  once (taken before it runs, so a redelivered job can't repeat it). Typing "yes" doesn't count.
 - **MCP servers**: connect a Model Context Protocol server and its tools are imported next to your own.
   They arrive switched off; you turn on the ones the agent may use, and a tool whose description the
   server later changes is paused until you approve it again.
@@ -263,4 +266,4 @@ builds the production images.
 - Exact answers: human-approved snippets sent verbatim when a question matches.
 - The inbox showing each reply's Turn (rule, passages, tools, tokens, cost) and the attributes panel.
 - Dashboard sessions in httpOnly cookies, and login tokens hashed in the database.
-- Tool result shaping (keep only named fields) and per-tool approval before actions that change data.
+- Tool result shaping (keep only named fields).

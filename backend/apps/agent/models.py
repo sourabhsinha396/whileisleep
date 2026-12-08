@@ -73,6 +73,9 @@ class Tool(models.Model):
     # Fill {visitor.KEY} placeholders from unverified attributes too (an email typed into a
     # form). Only for tools where knowing the value reveals nothing private.
     allow_unverified_identity = models.BooleanField(default=False)
+    # Ask the visitor first: the call runs only after they press Yes (apps.agent.confirm). For
+    # tools that change something, like a refund or a cancellation. Either kind of tool.
+    confirm_first = models.BooleanField(default=False)
     enabled = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

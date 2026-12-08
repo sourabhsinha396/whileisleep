@@ -23,6 +23,12 @@ A tool is an address on your own server that the agent can call. It decides when
 
 The inputs are sent as query parameters for `GET`, and as a JSON body for `POST`. An input in braces goes into the address itself: `/products/{sku}`. Headers are encrypted, and neither visitors nor the AI see them.
 
+## Tools that change something
+
+For a tool that refunds, cancels or changes an account, tick **Ask the visitor first**. It is ticked for new `POST` tools. The agent then says what it is about to do, with the details, and shows **Yes** and **No** buttons. The tool runs only when the visitor presses Yes, with exactly the details they saw, and only once. Typing "yes" isn't enough: the agent asks again. It costs nothing extra.
+
+For an MCP tool, tick **Ask first** next to it in the list.
+
 ## Answer with little
 
 Return only what helps to answer, as JSON. Short answers are cheaper and read better:
@@ -56,6 +62,6 @@ https://api.example.com/orders?customer={visitor.external_id}
 
 If your system has an MCP server, connect it at the bottom of **AI agent › Tools**: a name, its address, and an access token if it needs one. Its tools are imported **switched off**. Turn on those the agent may use.
 
-- A tool marked **Can change data** may do more than look things up.
+- A tool marked **Can change data** may do more than look things up. Tick **Ask first** so the visitor confirms each use.
 - If the server changes a tool's description, the tool pauses until you approve it again.
 - MCP servers aren't told who the visitor is. Use your own tools for personal data.

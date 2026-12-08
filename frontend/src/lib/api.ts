@@ -269,6 +269,8 @@ export interface Tool {
   url: string;
   input_schema: { type: "object"; properties?: Record<string, unknown>; required?: string[] };
   header_names: string[];
+  /** Runs only after the visitor presses Yes. */
+  confirm_first: boolean;
   enabled: boolean;
   /** Set when the tool comes from an MCP server, which defines it. */
   mcp_server_id: number | null;

@@ -7,7 +7,7 @@ from apps.conversations.models import Conversation, Message
 from apps.conversations.services import add_message, request_human
 from apps.knowledge.models import Article
 
-from . import a2ui, choices, forms, pipeline
+from . import a2ui, choices, confirm, forms, pipeline
 from .bot import will_reply
 
 
@@ -60,7 +60,20 @@ def choose(conversation: Conversation, surface_id: str, index) -> None:
         if messages.filter(sender__in=people, pk__gt=message.pk).exists():
             raise ActionError("The chat has moved on. Please write your answer instead.")
         answer = add_message(conversation, Message.Sender.VISITOR, label)
-    if instruction := message.form.get("instruction"):
+        if "confirm" in message.form:
+            # The reply job runs the call after Yes (apps.agent.confirm).
+            confirm.answered(message, answer, index)
+            message.save(update_fields=["form"])
+    if "confirm" in message.form and not will_reply(conversation):
+        call = message.form["confirm"]
+        if call["yes"]:
+            note = f"The visitor confirmed {call['tool']}, but the AI isn't answering this chat, so it didn't run."
+            add_message(conversation, Message.Sender.SYSTEM, note, is_note=True)
+    if "confirm" in message.form:
+        # An answer to the AI's own question, so rules don't get a look.
+        instruction = message.form.get("instruction")
+        pipeline.handle(conversation, answer, choice_instruction(instruction) if instruction else "", run_rules=False)
+    elif instruction := message.form.get("instruction"):
         # The question was part of following this, so rules don't get a second look.
         pipeline.handle(conversation, answer, choice_instruction(instruction), run_rules=False)
     else:

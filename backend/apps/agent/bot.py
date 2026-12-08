@@ -32,7 +32,7 @@ from apps.knowledge import embedding
 from apps.knowledge.models import Article
 from apps.knowledge.search import everything, passages, search
 
-from . import a2ui, cards, choices, forms, http_tools, mcp_tools, memory, queries, vision
+from . import a2ui, cards, choices, confirm, forms, http_tools, mcp_tools, memory, queries, vision
 from .llm import Chain
 from .models import Playbook, Rule, Tool, Turn
 from .providers import ProviderError, parse_arguments
@@ -46,6 +46,11 @@ PREFETCH_PASSAGES = 6
 # Hard cap on rows read; the character budget in settings usually stops sooner.
 HISTORY_MESSAGES = 40
 REPLY_TOOL = "reply_to_visitor"
+# Added to a tool that waits for the visitor's OK (apps.agent.confirm).
+CONFIRM_NOTE = (
+    "It runs only after the visitor confirms: when they want this done, call it with the details, and "
+    "the visitor is asked to confirm before anything happens."
+)
 PLAYBOOK_TOOL = "read_playbook"
 PLAYBOOK_TOOL_SPEC = {
     "name": PLAYBOOK_TOOL,
@@ -209,7 +214,8 @@ def reply(
     result, stage, error = None, Turn.Stage.AI, ""
     if conversation.workspace.organization.llm_ready:
         try:
-            result = run_agent(conversation, history, instruction, recorder)
+            confirmed = confirm.claim(conversation, trigger)
+            result = run_agent(conversation, history, instruction, recorder, confirmed)
         except ProviderError as failure:
             if retry_transient and failure.transient and not any(step["type"] == "tool" for step in recorder.steps):
                 raise
@@ -237,7 +243,12 @@ def reply(
     surface = a2ui.reply_actions(
         f"reply_{uuid.uuid4().hex[:12]}", articles, result["offer_human"] and not conversation.human_requested
     )
-    form_ui, form_meta = forms.attach(result["form"]) if result.get("form") else ([], None)
+    if result.get("confirm"):
+        # A call waits for the visitor's OK: Yes and No, and nothing else to fill in or pick.
+        form_ui, form_meta = choices.attach(confirm.labels(result.get("choices")))
+        form_meta["confirm"] = result["confirm"]
+    else:
+        form_ui, form_meta = forms.attach(result["form"]) if result.get("form") else ([], None)
     if not form_meta and result.get("choices"):
         form_ui, form_meta = choices.attach(result["choices"])
     if form_meta and instruction:
@@ -451,7 +462,8 @@ def tool_definitions(tools: list[Tool], with_playbooks: bool = False) -> list[di
     specs = [(t["name"], t["description"], t["input_schema"]) for t in builtins]
     for tool in tools:
         schema = tool.input_schema or {}
-        specs.append((tool.name, tool.description, schema if schema.get("type") == "object" else {}))
+        description = f"{tool.description}\n\n{CONFIRM_NOTE}" if tool.confirm_first else tool.description
+        specs.append((tool.name, description, schema if schema.get("type") == "object" else {}))
     return [
         {
             "type": "function",
@@ -526,11 +538,24 @@ def prefetch(conversation: Conversation, history: list[dict], chain: Chain, reco
 
 
 def run_agent(
-    conversation: Conversation, history: list[dict], instruction: str = "", recorder: Recorder | None = None
+    conversation: Conversation,
+    history: list[dict],
+    instruction: str = "",
+    recorder: Recorder | None = None,
+    confirmed: dict | None = None,
 ) -> dict | None:
+    """`confirmed` is a call the visitor just answered (apps.agent.confirm): after Yes it runs
+    here, before the model is asked, and the model is told the outcome."""
     workspace = conversation.workspace
     recorder = recorder or Recorder(conversation)
     tools = {t.name: t for t in mcp_tools.usable(workspace)}
+    trace: list[str] = []
+    results: dict = {}
+    # This pass's additions to the conversation's working memory.
+    gathered: list[dict] = []
+    if confirmed:
+        answer = run_confirmed(conversation, tools, confirmed, recorder, trace, results, gathered)
+        instruction = "\n\n".join(filter(None, [answer, instruction]))
     playbooks = list(Playbook.objects.filter(workspace=workspace, enabled=True))
     definitions = tool_definitions(list(tools.values()), with_playbooks=bool(playbooks))
     chain = Chain(workspace.organization.llm_choices)
@@ -547,12 +572,10 @@ def run_agent(
     # per-conversation state that changes every message, so it is left out of the cached length.
     shared = len(system_prompt(workspace, playbooks, library=library))
     messages: list[dict] = [{"role": "system", "content": prompt, "cached": shared}, *vision.show(history)]
-    trace: list[str] = []
-    results: dict = {}
-    # This pass's additions to the conversation's working memory.
-    gathered: list[dict] = []
     read_playbook_title: str | None = None
     result = None
+    # A call held for the visitor's OK (apps.agent.confirm); at most one per reply.
+    waiting: dict | None = None
 
     for _ in range(MAX_STEPS):
         if time.monotonic() - recorder.started > settings.REPLY_DEADLINE_SECONDS:
@@ -597,6 +620,15 @@ def run_agent(
                 known = "\n".join(m["content"] for m in messages if "native" not in m)
                 result = final_answer(arguments, results, known)
                 content, is_error = "Sent.", False
+            elif name in tools and tools[name].confirm_first:
+                held = confirm.pending(name, arguments)
+                if waiting in (None, held):
+                    waiting = held
+                    content, is_error = confirm.NOT_YET, False
+                    recorder.step("confirm_asked", name=name, arguments=arguments)
+                    trace.append(f"{name}({json.dumps(arguments, ensure_ascii=False)}) → waiting for the visitor's OK")
+                else:
+                    content, is_error = confirm.ONE_AT_A_TIME, True
             else:
                 recorder.doing("tool", name)
                 started = time.monotonic()
@@ -631,9 +663,43 @@ def run_agent(
         add_message(conversation, Message.Sender.SYSTEM, "Bot looked up:\n" + "\n".join(trace), is_note=True)
     if result is None or not result["reply"]:
         return None
+    if waiting:
+        result["confirm"] = waiting
     # Carry what this pass learned to the visitor's next message.
     memory.update(conversation, gathered, read_playbook_title, result.get("state_note", ""))
     return result
+
+
+def run_confirmed(
+    conversation: Conversation,
+    tools: dict[str, Tool],
+    confirmed: dict,
+    recorder: Recorder,
+    trace: list[str],
+    results: dict,
+    gathered: list[dict],
+) -> str:
+    """Runs the call the visitor said yes to (nothing after No), recorded like any tool call.
+    Returns what the model is told about it."""
+    if not confirmed["yes"]:
+        recorder.step("confirm_declined", name=confirmed["tool"])
+        return confirm.instruction(confirmed)
+    name, arguments = confirmed["tool"], confirmed["arguments"]
+    recorder.doing("tool", name)
+    started = time.monotonic()
+    if name in tools:
+        content, is_error = call_tool(conversation, tools, name, arguments)
+    else:
+        content, is_error = "The tool was switched off after the visitor was asked, so it didn't run.", True
+    recorder.tool(name, arguments, content, is_error, started)
+    trace.append(f"{name}({json.dumps(arguments, ensure_ascii=False)}) → {content[:300]} (visitor confirmed)")
+    label = ""
+    if not is_error:
+        gathered.append({"name": name, "arguments": arguments, "result": content})
+        if (data := cards.parse(content)) is not None:
+            label = f"r{len(results) + 1}"
+            results[label] = data
+    return confirm.instruction(confirmed, content, is_error, label)
 
 
 def tell_team_about_fallback(conversation: Conversation, chain: Chain, recorder: Recorder) -> None:

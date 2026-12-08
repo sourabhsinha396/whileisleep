@@ -7,7 +7,7 @@ import { NEW_RULE, type RuleDraft, RuleEditor } from "@/components/rule-editor";
 import { Button, PageHeader } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace-context";
 import { api, type Rule } from "@/lib/api";
-import { ago } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { describeRule } from "@/lib/rules";
 import { usePoll } from "@/lib/use-poll";
 
@@ -45,7 +45,7 @@ export default function RulesPage() {
                 <p className="truncate text-xs text-muted-foreground">{describeRule(rule)}</p>
               </div>
               <span className="text-xs text-muted-foreground" title="Times matched">
-                {rule.match_count}× {rule.last_matched_at && `· ${ago(rule.last_matched_at)} ago`}
+                {rule.match_count}× {rule.last_matched_at && `· ${timeAgo(rule.last_matched_at)}`}
               </span>
               {canEdit && (
                 <Button variant="secondary" onClick={() => setDraft(rule)}>

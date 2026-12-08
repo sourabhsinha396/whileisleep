@@ -14,6 +14,9 @@ The technical reference: integration, security and internals. For what the produ
   gets a 403, so the widget doesn't load and no AI reply is spent. "Not spam" undoes it.
   **Ratings**: the widget asks "Did this help?" under the AI's latest answer while it is the last word; the thumbs go
   to `Message.rating` (1 or -1) and show on the reply in the inbox, live.
+- **AI performance** (`apps/agent/performance_apis.py`, AI agent › Performance): over 7, 30 or 90 days, chats handled by
+  the AI alone vs handed to the team (human_requested or a teammate wrote), ratings, cost from Turns, a daily chart, and
+  the latest unhelpful answers and hand-offs, each linking to the chat and to a new article titled with the question.
 - **Files in chats**: pictures (checked and saved again), PDF, text, CSV, Word and Excel, up to 10 MB and five to a
   message, from both sides. Only with your own storage connected. A file's address is random but public, so anyone who
   has the link can open it. Documents open as downloads. One that is never sent is deleted after a day. The AI sees

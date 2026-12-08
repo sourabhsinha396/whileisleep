@@ -8,6 +8,13 @@ export function ago(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString();
 }
 
+/** For a sentence: "just now", "5m ago", or "on 11/23/2026". */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const short = ago(iso, now);
+  if (short === "now") return "just now";
+  return /^\d+[mhd]$/.test(short) ? `${short} ago` : `on ${short}`;
+}
+
 export function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }

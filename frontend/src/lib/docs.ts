@@ -5,7 +5,7 @@ import { type DocFile, readDocFile } from "./doc-text";
 /** The docs, in the order they are listed. Each page is content/docs/<slug>.md. Server only. */
 export const DOC_SECTIONS = [
   { title: "Get started", pages: ["how-it-works", "install", "connect-ai", "test-chat"] },
-  { title: "Your AI agent", pages: ["knowledge-base", "rules", "playbooks", "tools"] },
+  { title: "Your AI agent", pages: ["knowledge-base", "rules", "playbooks", "tools", "performance"] },
   { title: "Daily work", pages: ["inbox", "visitors", "team"] },
   { title: "Integrations", pages: ["slack", "webhooks"] },
   { title: "Developers", pages: ["widget-api", "verified-identity", "self-hosting"] },

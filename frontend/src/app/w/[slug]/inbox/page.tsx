@@ -38,7 +38,7 @@ import { api, type ConversationDetail, type ConversationRow, type Message, type 
 import type { ChatFile } from "@/lib/chat-file";
 import { plainText } from "@/lib/chat-text";
 import { countryOf } from "@/lib/country";
-import { ago, browserName, clock } from "@/lib/format";
+import { ago, browserName, clock, timeAgo } from "@/lib/format";
 import { addMessage, applyConversation, highlight, setOnline, withPresence, type Filter } from "@/lib/inbox";
 import { throttle } from "@/lib/live-stream";
 import { stayAtEnd } from "@/lib/stay-at-end";
@@ -362,7 +362,7 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
               ) : (
                 <Clock size={12} />
               )}
-              {handler} · opened {ago(data.messages[0]?.created_at ?? data.last_message_at)} ago
+              {handler} · opened {timeAgo(data.messages[0]?.created_at ?? data.last_message_at)}
             </p>
           </div>
           {!spam && (
@@ -450,7 +450,7 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
             </Badge>
           ) : (
             <Badge tone={v.online ? "success" : "neutral"} className="mt-2">
-              {v.online ? "Online now" : `Last seen ${ago(v.last_seen)} ago`}
+              {v.online ? "Online now" : `Last seen ${timeAgo(v.last_seen)}`}
             </Badge>
           )}
         </div>

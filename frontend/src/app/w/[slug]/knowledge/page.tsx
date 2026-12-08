@@ -3,21 +3,35 @@
 import clsx from "clsx";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useState } from "react";
 import { ArticleEditor } from "@/components/article-editor";
 import { Button, ErrorText, Field, inputClass, PageHeader } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace-context";
 import { api, type Article, upload } from "@/lib/api";
-import { ago } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { usePoll } from "@/lib/use-poll";
 
 type Draft = Pick<Article, "title" | "body" | "published"> & { id?: number };
 
 export default function KnowledgePage() {
+  return (
+    <Suspense>
+      <Knowledge />
+    </Suspense>
+  );
+}
+
+function Knowledge() {
   const { workspace } = useWorkspace();
   const base = `/workspaces/${workspace.id}/articles`;
   const { data, reload } = usePoll(useCallback(() => api<Article[]>(base), [base]), 60000);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // ?new=<title> starts an article, e.g. from a question the AI couldn't answer.
+  const params = useSearchParams();
+  const [draft, setDraft] = useState<Draft | null>(() => {
+    const title = params.get("new");
+    return title === null ? null : { title, body: "", published: true };
+  });
   // Changes when another article is opened, so the editor starts over with its text.
   const [opened, setOpened] = useState(0);
   const [error, setError] = useState("");
@@ -83,7 +97,7 @@ export default function KnowledgePage() {
             >
               <span className="block font-medium">{a.title}</span>
               <span className="text-xs text-muted-foreground">
-                {a.published ? "Published" : "Draft"} · updated {ago(a.updated_at)} ago
+                {a.published ? "Published" : "Draft"} · updated {timeAgo(a.updated_at)}
               </span>
             </button>
           ))}

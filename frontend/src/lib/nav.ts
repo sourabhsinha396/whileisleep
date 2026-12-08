@@ -4,6 +4,7 @@ import {
   Blocks,
   BookText,
   Bot,
+  ChartColumn,
   Building2,
   Code2,
   CreditCard,
@@ -64,6 +65,7 @@ export const AI_NAV: NavGroup[] = [
     label: "Agent",
     icon: Bot,
     items: [
+      { href: "ai/performance", label: "Performance", icon: ChartColumn },
       { href: "ai/behavior", label: "Behavior", icon: SlidersHorizontal },
       { href: "ai/tools", label: "Tools", icon: Plug },
     ],

@@ -238,7 +238,7 @@ function Providers() {
           {p}
         </span>
       ))}
-      <span className="col-span-2 pt-1 text-center text-[11px] text-muted-foreground">≈ $0.001 a reply on a small model</span>
+      <span className="col-span-2 pt-1 text-center text-[11px] text-muted-foreground">≈ $0.001 a reply on Claude Haiku 5.5</span>
     </div>
   );
 }

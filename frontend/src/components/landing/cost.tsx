@@ -14,7 +14,8 @@ import { CLOUD_PRICE } from "@/lib/pricing";
 
 const CHECKED = "Dec 8, 2026";
 const RESOLVED = 0.6; // share of chats their AI settles
-const PER_REPLY = 0.00108; // one AI reply on a small model, measured
+const PER_REPLY = 0.00108; // one AI reply on Claude Haiku 5.5, averaged over 326 real replies
+const MODEL = "Claude Haiku 5.5";
 const REPLIES = 2;
 const CHATS = [100, 250, 500, 1000, 2500, 5000, 10000];
 const SITES = [1, 2, 3, 5];
@@ -116,7 +117,7 @@ export function Cost() {
             />
           );
         })}
-        <Row name="whileisleep" note="Yearly plan, every site, AI on your own key" value={ours} share={ours / top} tint={GREEN} depth={30} extra="1×" ours />
+        <Row name="whileisleep" note={`Yearly plan, every site, ${MODEL} on your own key`} value={ours} share={ours / top} tint={GREEN} depth={30} extra="1×" ours />
       </ul>
 
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -148,8 +149,9 @@ export function Cost() {
       <p className="mt-6 border-t pt-4 text-[11px] leading-relaxed text-muted-foreground">
         List prices from each pricing page on {CHECKED}, billed yearly, one seat. Assumes their AI settles {RESOLVED * 100}% of chats. Intercom&apos;s
         Essential seat at its new-customer price; Zendesk includes 5 resolutions a seat, and $1.50 each after is the rate widely reported. Tidio counts every
-        chat, and quotes over 1,000 a month. Crisp charges AI past its included credits. Ours: {REPLIES} AI replies a chat at about ${PER_REPLY.toFixed(3)},
-        paid to your AI provider.
+        chat, and quotes over 1,000 a month. Crisp charges AI past its included credits. Ours: the yearly plan, plus {REPLIES} AI replies a chat on your own
+        API key, here with {MODEL}, at about ${PER_REPLY.toFixed(3)} a reply as we measured it, paid to Anthropic directly. Any model works; a bigger
+        one costs more a reply.
       </p>
     </section>
   );

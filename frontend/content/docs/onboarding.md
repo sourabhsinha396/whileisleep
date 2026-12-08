@@ -1,34 +1,31 @@
 ---
 title: Onboarding checklist
-description: Everything to set up in a new workspace, in order, and what is left.
+description: The few steps that get a new workspace answering, and what you can add later.
 seo_title: Set up your AI chat step by step
-seo_description: The onboarding checklist in whileisleep: install the chat, teach the AI, bring in your team. Steps tick themselves once done; tick the rest yourself.
+seo_description: The onboarding checklist in whileisleep: add help articles, send a test chat, install the chat and connect your AI. Steps tick themselves as you go.
 ---
 
-Every new workspace has a checklist in **Settings › Onboarding**. Until each step is done or skipped, the next one shows at the bottom of the sidebar.
+Every new workspace has a checklist in **Settings › Onboarding**. Until its four steps are done, the next one shows at the bottom of the sidebar.
 
-## The steps
+## The four steps
 
-| Group | Steps |
-|---|---|
-| Put the chat on your site | Install the chat, make it look like yours, send a test chat, point people to it |
-| Teach the AI | Connect your AI, add help articles, tell the AI about your business, let it look things up, connect storage |
-| Work as a team | Invite a teammate, turn on alerts, get chats in Slack |
+1. **Add help articles.** The AI answers from them.
+2. **Send a test chat.** See what a visitor sees, and answer it from the inbox.
+3. **Install the chat on your site.** One script tag.
+4. **Connect your AI.** Until then, the first chats are answered for free.
 
-Connecting the AI and storage are for the organization's owner, so only they see those two.
+Connecting the AI is for the organization's owner, so other owners of the workspace see three steps.
+
+## Optional
+
+Folded under **Optional**, and left out of the count: make the chat look like yours, tell the AI about your business, let it look things up with tools, invite a teammate, turn on alerts, get chats in Slack, and connect storage. Open the list when you are ready for them.
 
 ## What ticks itself
 
-Most steps tick themselves once we see the thing done: the chat loading on your site, a help article, a teammate, a Slack connection. These show **Seen** and stay ticked.
+Steps tick themselves once we see the thing done: an article, the chat loading on your site, a teammate, a Slack connection. These show **Seen** and stay ticked.
 
-Two steps happen outside whileisleep, so you tick them yourself: pointing people to the chat from your own pages, and turning on alerts in your browser.
-
-You can also tick a step before we see it, for example when the chat is on a page nobody has opened yet.
-
-## Skipping
-
-Optional steps (tools, storage, a teammate, Slack) can be skipped when they are not for you. A skipped step counts as settled.
+Turning on alerts happens in your browser, where we can't see it, so tick it yourself. You can also tick any step before we see it, for example when the chat is on a page nobody has opened yet.
 
 ## Changing your mind
 
-Done and skipped steps fold into **Done** at the bottom of the list, with who ticked them. Untick one to put it back, and it shows in the sidebar again. The list belongs to the workspace's owners: they all see the same ticks.
+Finished steps fold into **Done**, with who ticked them. Untick one to put it back. The list belongs to the workspace's owners: they all see the same ticks.

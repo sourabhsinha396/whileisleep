@@ -44,9 +44,10 @@ The technical reference: integration, security and internals. For what the produ
 - **Your own storage** (optional): an organization connects its S3-compatible bucket in Settings › Storage, and its
   articles' images and its chats' files go there, under `whileisleep/`. Without one, both are text. Connecting tries the bucket first
   (write, open the public address, delete). Disconnecting leaves the files where they are.
-- **Onboarding**: a checklist in Settings › Onboarding, grouped into the chat, the AI and the team, and a row at the
-  bottom of the sidebar with the next step until every one is done or skipped. A step we can see ticks itself when the
-  thing is there; an owner ticks the rest by hand (or before we see it), and can skip optional ones. Ticks are per workspace.
+- **Onboarding**: a checklist in Settings › Onboarding with four steps (help articles, a test chat, installing the
+  chat, connecting the AI) and the rest folded under Optional, out of the count. A row at the bottom of the sidebar
+  shows the next step until the four are done. A step we can see ticks itself when the thing is there; an owner ticks
+  the rest by hand (or before we see it). Ticks are per workspace.
 - **Organizations**: own workspaces and the LLM settings. In Settings › AI model the owner adds a key for
   **OpenAI, Anthropic, Google Gemini or OpenRouter** (write-only, and encrypted in the database) and picks
   the **model** that answers, and optionally one **fallback** model. When a call to the model fails, for any

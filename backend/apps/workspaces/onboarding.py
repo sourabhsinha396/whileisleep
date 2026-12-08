@@ -1,10 +1,11 @@
 """The onboarding checklist: what a workspace still has to set up, for the dashboard's Onboarding page
 and the row at the bottom of its sidebar.
 
-A step we can see in our data is done when the thing itself is there. Someone can also mark a step
-by hand (OnboardingMark): done, for one we can't see (or can't see yet), or skipped, for an
-optional one that isn't for them. Nothing here is required to use the product; the sidebar row
-stays until every step is done or skipped.
+A few steps get a new workspace working; the rest are optional, folded away on the page and left out
+of the count, so the list doesn't look like a lot of work. A step we can see in our data is done when
+the thing itself is there. Someone can also tick a step by hand (OnboardingMark), for one we can't
+see or can't see yet. Nothing here is required to use the product; the sidebar row stays until the
+steps that aren't optional are all done.
 """
 
 from collections.abc import Callable
@@ -14,16 +15,15 @@ from django.db.models import Q
 
 from apps.accounts.models import photo_url
 
-from .models import OnboardingMark, Workspace
+from .models import Workspace
 
 
 @dataclass(frozen=True)
 class Step:
     key: str
-    group: str
-    # Whether it is done, from our data. None: we can't tell, so only a person can mark it.
+    # Whether it is done, from our data. None: we can't tell, so only a person can tick it.
     detect: Callable[[Workspace], bool] | None = None
-    # Worth doing, but plenty of teams are fine without it, so it can be skipped.
+    # Worth doing, but the chat works well without it.
     optional: bool = False
     # Set up once for the whole organization, on pages only its owner can open.
     organization: bool = False
@@ -42,18 +42,19 @@ def styled(workspace: Workspace) -> bool:
 
 
 STEPS = [
-    Step("install", "chat", installed),
-    Step("look", "chat", styled),
-    Step("chat", "chat", lambda w: w.conversations.filter(messages__sender="visitor").exists()),
-    Step("contact", "chat"),
-    Step("ai", "ai", lambda w: w.organization.llm_ready, organization=True),
-    Step("knowledge", "ai", lambda w: w.articles.filter(published=True).exists()),
-    Step("instructions", "ai", lambda w: bool(w.ai_instructions.strip())),
-    Step("tools", "ai", lambda w: w.tools.exists() or w.mcp_servers.exists(), optional=True),
-    Step("storage", "ai", lambda w: w.organization.storage_bucket is not None, optional=True, organization=True),
-    Step("team", "team", lambda w: w.memberships.count() > 1, optional=True),
-    Step("alerts", "team"),
-    Step("slack", "team", lambda w: w.integrations.filter(plugin="slack").exists(), optional=True),
+    # The AI answers from articles, so they come first; the test chat shows it working before the
+    # chat goes on the site. The free chats (apps.agent.free) carry the AI until it is connected.
+    Step("knowledge", lambda w: w.articles.filter(published=True).exists()),
+    Step("chat", lambda w: w.conversations.filter(messages__sender="visitor").exists()),
+    Step("install", installed),
+    Step("ai", lambda w: w.organization.llm_ready, organization=True),
+    Step("look", styled, optional=True),
+    Step("instructions", lambda w: bool(w.ai_instructions.strip()), optional=True),
+    Step("tools", lambda w: w.tools.exists() or w.mcp_servers.exists(), optional=True),
+    Step("team", lambda w: w.memberships.count() > 1, optional=True),
+    Step("alerts", optional=True),
+    Step("slack", lambda w: w.integrations.filter(plugin="slack").exists(), optional=True),
+    Step("storage", lambda w: w.organization.storage_bucket is not None, optional=True, organization=True),
 ]
 BY_KEY = {step.key: step for step in STEPS}
 
@@ -74,11 +75,10 @@ def steps(workspace: Workspace, viewer) -> list[dict]:
         rows.append(
             {
                 "key": step.key,
-                "group": step.group,
                 "manual": step.detect is None,
                 "optional": step.optional,
                 "detected": detected,
-                "state": "done" if detected else given.state if given else "todo",
+                "done": detected or given is not None,
                 "marked_by": marker(given.marked_by) if given and given.marked_by else None,
             }
         )
@@ -89,15 +89,12 @@ def marker(user) -> dict:
     return {"name": user.first_name or user.email, "photo_url": photo_url(user)}
 
 
-def mark(workspace: Workspace, viewer, key: str, state: str) -> None:
-    """Marks a step done or skipped by hand, or takes the mark back ("todo"). A step we detect
-    stays done whatever its mark says."""
+def mark(workspace: Workspace, viewer, key: str, done: bool) -> None:
+    """Ticks a step by hand, or takes the tick back. A step we detect stays done either way."""
     step = BY_KEY.get(key)
     if step is None or not visible(step, workspace, viewer):
         raise LookupError(key)
-    if state == OnboardingMark.State.SKIPPED and not step.optional:
-        raise ValueError("Only an optional step can be skipped.")
-    if state == "todo":
-        workspace.onboarding_marks.filter(step=key).delete()
+    if done:
+        workspace.onboarding_marks.update_or_create(step=key, defaults={"marked_by": viewer})
     else:
-        workspace.onboarding_marks.update_or_create(step=key, defaults={"state": state, "marked_by": viewer})
+        workspace.onboarding_marks.filter(step=key).delete()

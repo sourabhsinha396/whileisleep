@@ -4,6 +4,13 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: Onboarding is a few steps; optional ones are folded away
+
+**Decision.** Onboarding has as few steps as possible. Steps the person setting up can handle on their own, such as
+pointing people to the chat from their own pages, are left out. Optional steps are folded away on the page.
+
+**Why.** When people see that many steps, they drop off.
+
 ## 2026-12-08: An onboarding page, in the sidebar until every step is ticked
 
 **Decision.** Onboarding gets a page of its own, in Settings › Workspace › Onboarding, where people see which
@@ -13,6 +20,9 @@ so someone who ticked something by hand can come back to it. This replaces the
 [sidebar guide's panel and its "Hide" button](#2026-11-24-customers-bring-their-own-integrations-and-the-sidebar-guides-them).
 
 **Why.** Onboarding is essential.
+
+*Since [the next decision](#2026-12-08-onboarding-is-a-few-steps-optional-ones-are-folded-away), the sidebar row
+counts only the steps that aren't optional.*
 
 ## 2026-12-08: 10 free AI chats before a customer adds a key
 

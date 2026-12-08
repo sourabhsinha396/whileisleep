@@ -1,12 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowUpRight, Check, ChevronDown, ChevronRight, Minus } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { Avatar } from "@/components/ui";
 import { api, type Workspace } from "@/lib/api";
-import { GROUPS, known, type Mark, ONBOARDING_PAGE, type OnboardingStep, openGroups, progress, stepText } from "@/lib/onboarding";
+import { ONBOARDING_PAGE, type OnboardingStep, progress, sections, stepText } from "@/lib/onboarding";
 import { usePoll } from "@/lib/use-poll";
 
 interface OnboardingState {
@@ -46,7 +46,7 @@ export function useOnboarding(workspace: Workspace | undefined): OnboardingState
   return { steps: data && data.id === id ? data.steps : null, set };
 }
 
-/** The row at the bottom of the sidebar, there until every step is ticked or skipped. */
+/** The row at the bottom of the sidebar, there until every essential step is done. */
 export function OnboardingRow({ workspace, steps, active }: { workspace: Workspace; steps: OnboardingStep[]; active: boolean }) {
   const { done, total, next, finished } = progress(steps);
   if (finished || !next) return null;
@@ -94,122 +94,93 @@ function Pie({ done, total }: { done: number; total: number }) {
   );
 }
 
+/** A list under a heading that opens and closes, like Detent's Done group. */
+function Fold({ label, count, open: startOpen, divider, children }: { label: string; count: number; open: boolean; divider: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  if (count === 0) return null;
+  return (
+    <div className={clsx("px-1.5 pb-1.5", divider && "border-t pt-1.5")}>
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-muted"
+      >
+        <span className="flex-1">
+          {label} <span className="tabular-nums">{count}</span>
+        </span>
+        <ChevronDown size={14} className={clsx("transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <ul>{children}</ul>}
+    </div>
+  );
+}
+
 /**
- * The whole checklist: open steps by group, then the settled ones in a Done list that folds away.
- * `onMark` is undefined for people who can't tick steps.
+ * The whole checklist: the few essential steps, then optional ones and finished ones, each folded
+ * away. `onTick` is undefined for people who can't tick steps.
  */
-export function Checklist({
-  workspace,
-  steps,
-  onMark,
-}: {
-  workspace: Workspace;
-  steps: OnboardingStep[];
-  onMark?: (key: string, state: Mark) => void;
-}) {
+export function Checklist({ workspace, steps, onTick }: { workspace: Workspace; steps: OnboardingStep[]; onTick?: (key: string, done: boolean) => void }) {
   const { done, total, finished } = progress(steps);
-  const settled = known(steps).filter((step) => step.state !== "todo");
-  const [showDone, setShowDone] = useState(finished);
+  const lists = sections(steps);
+  const row = (step: OnboardingStep) => <Row key={step.key} workspace={workspace} step={step} onTick={onTick} />;
   return (
     <section aria-label="Onboarding checklist" className="rounded-2xl border bg-muted/60 p-1.5 shadow-sm">
-      <header className="flex items-center justify-between gap-3 px-3.5 pt-2 pb-2.5">
-        <div>
-          <h2 className="text-sm font-semibold">Set up {workspace.name}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Pie done={done} total={total} />
-            <span role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-              {done} of {total} done
-            </span>
-          </p>
-        </div>
+      <header className="px-3.5 pt-2 pb-2.5">
+        <h2 className="text-sm font-semibold">Set up {workspace.name}</h2>
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Pie done={done} total={total} />
+          <span role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            {done} of {total} done
+          </span>
+        </p>
       </header>
       <div className="rounded-xl border bg-surface">
-        {finished && (
-          <p className="px-4 pt-4 pb-1 text-sm">
-            <span className="font-semibold">All set.</span> <span className="text-muted-foreground">This list stays here in Settings if you want to look back.</span>
+        {finished ? (
+          <p className="px-4 pt-4 pb-3 text-sm">
+            <span className="font-semibold">All set.</span>{" "}
+            <span className="text-muted-foreground">The rest is optional, and this list stays here in Settings.</span>
           </p>
+        ) : (
+          <ul className="px-1.5 py-1.5">{lists.essential.map(row)}</ul>
         )}
-        {openGroups(steps).map((group) => (
-          <div key={group.key} className="px-1.5 pt-3 pb-1">
-            <h3 className="flex items-center gap-2 px-2.5 pb-1 text-xs font-medium">
-              <span className={clsx("size-1.5 rounded-[2px]", GROUPS[group.key].dot)} aria-hidden />
-              {GROUPS[group.key].label}
-              <span className="text-muted-foreground tabular-nums">{group.steps.length}</span>
-            </h3>
-            <ul>
-              {group.steps.map((step) => (
-                <Row key={step.key} workspace={workspace} step={step} onMark={onMark} />
-              ))}
-            </ul>
-          </div>
-        ))}
-        {settled.length > 0 && (
-          <div className={clsx("px-1.5 pb-1.5", !finished && "mt-2 border-t pt-1.5")}>
-            <button
-              onClick={() => setShowDone(!showDone)}
-              aria-expanded={showDone}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-muted"
-            >
-              <span className="flex-1">
-                Done <span className="tabular-nums">{settled.length}</span>
-              </span>
-              <ChevronDown size={14} className={clsx("transition-transform", showDone && "rotate-180")} />
-            </button>
-            {showDone && (
-              <ul>
-                {settled.map((step) => (
-                  <Row key={step.key} workspace={workspace} step={step} onMark={onMark} />
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <Fold label="Optional" count={lists.optional.length} open={false} divider>
+          {lists.optional.map(row)}
+        </Fold>
+        <Fold label="Done" count={lists.done.length} open={false} divider>
+          {lists.done.map(row)}
+        </Fold>
       </div>
     </section>
   );
 }
 
-function Row({ workspace, step, onMark }: { workspace: Workspace; step: OnboardingStep; onMark?: (key: string, state: Mark) => void }) {
+function Row({ workspace, step, onTick }: { workspace: Workspace; step: OnboardingStep; onTick?: (key: string, done: boolean) => void }) {
   const text = stepText(workspace, step.key)!;
-  const open = step.state === "todo";
-  const skipped = step.state === "skipped";
   // A step we saw for ourselves stays ticked.
-  const canToggle = onMark && !step.detected;
+  const canToggle = onTick && !step.detected;
   return (
-    <li className="group flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/60">
+    <li className="flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/60">
       <button
         role="checkbox"
-        aria-checked={!open}
+        aria-checked={step.done}
         aria-label={text.label}
         disabled={!canToggle}
         title={step.detected ? "We saw this in your workspace" : undefined}
-        onClick={() => onMark?.(step.key, open ? "done" : "todo")}
+        onClick={() => onTick?.(step.key, !step.done)}
         className={clsx(
           "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[5px] border transition-colors",
-          open ? "border-muted-foreground/40 bg-surface enabled:hover:border-primary" : "border-foreground bg-foreground text-background",
-          skipped && "border-muted-foreground/50 bg-muted-foreground/50",
+          step.done ? "border-foreground bg-foreground text-background" : "border-muted-foreground/40 bg-surface enabled:hover:border-primary",
           !canToggle && "cursor-default",
         )}
       >
-        {open ? null : skipped ? <Minus size={11} strokeWidth={3} /> : <Check size={11} strokeWidth={3} />}
+        {step.done && <Check size={11} strokeWidth={3} />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className={clsx("text-sm", !open && "text-muted-foreground line-through decoration-muted-foreground/60")}>
-          {text.label}
-          {step.optional && open && <span className="ml-1.5 text-xs text-muted-foreground">Optional</span>}
-        </p>
-        {open && <p className="mt-0.5 text-xs text-muted-foreground">{text.why}</p>}
+        <p className={clsx("text-sm", step.done && "text-muted-foreground line-through decoration-muted-foreground/60")}>{text.label}</p>
+        {!step.done && <p className="mt-0.5 text-xs text-muted-foreground">{text.why}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {open && step.optional && onMark && (
-          <button
-            onClick={() => onMark(step.key, "skipped")}
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-muted hover:text-foreground focus:opacity-100"
-          >
-            Skip
-          </button>
-        )}
-        {open && text.href && (
+        {!step.done && text.href && (
           <Link
             href={text.href}
             target={text.newTab ? "_blank" : undefined}
@@ -219,24 +190,20 @@ function Row({ workspace, step, onMark }: { workspace: Workspace; step: Onboardi
             {text.newTab ? <ArrowUpRight size={12} /> : <ChevronRight size={12} />}
           </Link>
         )}
-        {!open && <Who step={step} />}
+        {step.done && <Who step={step} />}
       </div>
     </li>
   );
 }
 
-/** Why a settled step is settled: we saw it, or someone ticked or skipped it. */
+/** Why a finished step is done: we saw it, or someone ticked it. */
 function Who({ step }: { step: OnboardingStep }) {
   if (step.detected) return <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">Seen</span>;
-  const verb = step.state === "skipped" ? "Skipped" : "Ticked";
-  if (!step.marked_by) return <span className="text-[11px] text-muted-foreground">{verb}</span>;
+  if (!step.marked_by) return <span className="text-[11px] text-muted-foreground">Ticked</span>;
   return (
-    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground" title={`${verb} by ${step.marked_by.name}`}>
-      {step.state === "skipped" && verb}
+    <span title={`Ticked by ${step.marked_by.name}`}>
       <Avatar name={step.marked_by.name} src={step.marked_by.photo_url} size={20} />
-      <span className="sr-only">
-        {verb} by {step.marked_by.name}
-      </span>
+      <span className="sr-only">Ticked by {step.marked_by.name}</span>
     </span>
   );
 }

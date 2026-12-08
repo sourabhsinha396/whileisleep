@@ -1,4 +1,4 @@
-"""The onboarding checklist: a step is done when we see the thing itself, or when an owner marks it."""
+"""The onboarding checklist: a step is done when we see the thing itself, or when an owner ticks it."""
 
 import pytest
 
@@ -21,20 +21,8 @@ from .factories import (
 
 pytestmark = pytest.mark.django_db
 
-KEYS = [
-    "install",
-    "look",
-    "chat",
-    "contact",
-    "ai",
-    "knowledge",
-    "instructions",
-    "tools",
-    "storage",
-    "team",
-    "alerts",
-    "slack",
-]
+ESSENTIAL = ["knowledge", "chat", "install", "ai"]
+OPTIONAL = ["look", "instructions", "tools", "team", "alerts", "slack", "storage"]
 
 
 def steps(api, workspace) -> dict[str, dict]:
@@ -44,28 +32,27 @@ def steps(api, workspace) -> dict[str, dict]:
 
 
 def done(api, workspace) -> list[str]:
-    return [key for key, step in steps(api, workspace).items() if step["state"] == "done"]
+    return [key for key, step in steps(api, workspace).items() if step["done"]]
 
 
-def mark(api, workspace, key, state):
-    return api.put(f"/workspaces/{workspace.id}/onboarding/{key}", {"state": state})
+def tick(api, workspace, key, value=True):
+    return api.put(f"/workspaces/{workspace.id}/onboarding/{key}", {"done": value})
 
 
-def test_a_new_workspace_has_every_step_ahead_of_it(api, workspace):
+def test_a_new_workspace_has_a_few_essential_steps_and_the_rest_optional(api, workspace):
     rows = steps(api, workspace)
-    assert list(rows) == KEYS
-    assert {step["state"] for step in rows.values()} == {"todo"}
+    assert list(rows) == ESSENTIAL + OPTIONAL
+    assert [key for key, step in rows.items() if not step["optional"]] == ESSENTIAL
+    assert not any(step["done"] for step in rows.values())
     assert rows["install"] == {
         "key": "install",
-        "group": "chat",
         "manual": False,
         "optional": False,
         "detected": False,
-        "state": "todo",
+        "done": False,
         "marked_by": None,
     }
-    assert [key for key, step in rows.items() if step["manual"]] == ["contact", "alerts"]
-    assert [key for key, step in rows.items() if step["optional"]] == ["tools", "storage", "team", "slack"]
+    assert [key for key, step in rows.items() if step["manual"]] == ["alerts"]
 
 
 # --- What we see for ourselves ---
@@ -157,59 +144,51 @@ def test_another_workspace_does_not_count(api, workspace):
     MessageFactory(conversation__workspace=other)
     ArticleFactory(workspace=other)
     MembershipFactory(workspace=other)
-    OnboardingMark.objects.create(workspace=other, step="contact", state="done")
+    OnboardingMark.objects.create(workspace=other, step="alerts")
     assert done(api, workspace) == []
 
 
-# --- What an owner marks by hand ---
+# --- What an owner ticks by hand ---
 
 
-def test_an_owner_marks_a_step_we_cant_see(api, membership, workspace):
+def test_an_owner_ticks_a_step_we_cant_see(api, membership, workspace):
     membership.user.first_name = "Asha"
     membership.user.save()
-    response = mark(api, workspace, "contact", "done")
+    response = tick(api, workspace, "alerts")
     assert response.status_code == 200
-    contact = {step["key"]: step for step in response.json()}["contact"]
-    assert contact["state"] == "done"
-    assert contact["detected"] is False
-    assert contact["marked_by"] == {"name": "Asha", "photo_url": ""}
+    alerts = {step["key"]: step for step in response.json()}["alerts"]
+    assert alerts["done"] is True
+    assert alerts["detected"] is False
+    assert alerts["marked_by"] == {"name": "Asha", "photo_url": ""}
 
 
-def test_a_step_we_could_see_can_be_marked_before_we_see_it(api, anon, workspace):
+def test_a_step_we_could_see_can_be_ticked_before_we_see_it(api, anon, workspace):
     """Installed on a page nobody has opened yet, say."""
-    mark(api, workspace, "install", "done")
+    tick(api, workspace, "install")
     assert done(api, workspace) == ["install"]
-    # Once we see it, it is ours: nobody's name on it, and taking the mark back changes nothing.
+    # Once we see it, it is ours: nobody's name on it, and taking the tick back changes nothing.
     anon.post(f"/widget/{workspace.public_key}/session", {"url": "https://shop.example.com/"})
     assert steps(api, workspace)["install"]["marked_by"] is None
-    mark(api, workspace, "install", "todo")
+    tick(api, workspace, "install", False)
     assert done(api, workspace) == ["install"]
 
 
-def test_a_mark_can_be_taken_back(api, workspace):
-    mark(api, workspace, "alerts", "done")
-    assert mark(api, workspace, "alerts", "todo").status_code == 200
-    assert steps(api, workspace)["alerts"]["state"] == "todo"
+def test_a_tick_can_be_taken_back(api, workspace):
+    tick(api, workspace, "alerts")
+    assert tick(api, workspace, "alerts", False).status_code == 200
+    assert steps(api, workspace)["alerts"]["done"] is False
     assert not OnboardingMark.objects.exists()
 
 
-def test_only_optional_steps_can_be_skipped(api, workspace):
-    assert mark(api, workspace, "slack", "skipped").status_code == 200
-    assert steps(api, workspace)["slack"]["state"] == "skipped"
-    response = mark(api, workspace, "install", "skipped")
-    assert response.status_code == 400
-    assert steps(api, workspace)["install"]["state"] == "todo"
+def test_ticking_twice_keeps_one_tick(api, workspace):
+    tick(api, workspace, "alerts")
+    tick(api, workspace, "alerts")
+    assert OnboardingMark.objects.count() == 1
 
 
-def test_marking_again_replaces_the_mark(api, workspace):
-    mark(api, workspace, "slack", "skipped")
-    mark(api, workspace, "slack", "done")
-    assert OnboardingMark.objects.get().state == "done"
-
-
-def test_unknown_steps_and_states_are_refused(api, workspace):
-    assert mark(api, workspace, "from-the-future", "done").status_code == 404
-    assert mark(api, workspace, "contact", "maybe").status_code == 422
+def test_unknown_steps_are_refused(api, workspace):
+    assert tick(api, workspace, "from-the-future").status_code == 404
+    assert api.put(f"/workspaces/{workspace.id}/onboarding/alerts", {"done": "maybe"}).status_code == 422
 
 
 # --- Who sees what ---
@@ -219,20 +198,20 @@ def test_organization_steps_are_for_its_owner(workspace):
     """Another owner of the workspace can't open the organization's pages, so isn't asked to."""
     other_owner = Api(token=AuthTokenFactory(user=MembershipFactory(workspace=workspace).user).key)
     keys = list(steps(other_owner, workspace))
-    assert keys == [key for key in KEYS if key not in ("ai", "storage")]
-    assert mark(other_owner, workspace, "storage", "skipped").status_code == 404
+    assert keys == [key for key in ESSENTIAL + OPTIONAL if key not in ("ai", "storage")]
+    assert tick(other_owner, workspace, "storage").status_code == 404
 
 
-def test_the_team_sees_the_marks_but_only_owners_make_them(api, workspace):
-    mark(api, workspace, "contact", "done")
+def test_the_team_sees_the_ticks_but_only_owners_make_them(api, workspace):
+    tick(api, workspace, "alerts")
     agent = Api(token=AuthTokenFactory(user=MembershipFactory(workspace=workspace, role="agent").user).key)
-    assert steps(agent, workspace)["contact"]["state"] == "done"
-    assert mark(agent, workspace, "alerts", "done").status_code == 404
-    assert steps(api, workspace)["alerts"]["state"] == "todo"
+    assert steps(agent, workspace)["alerts"]["done"] is True
+    assert tick(agent, workspace, "look").status_code == 404
+    assert steps(api, workspace)["look"]["done"] is False
 
 
 def test_strangers_see_nothing(workspace):
     stranger = Api(token=AuthTokenFactory(user=UserFactory()).key)
     assert stranger.get(f"/workspaces/{workspace.id}/onboarding").status_code == 404
-    assert mark(stranger, workspace, "contact", "done").status_code == 404
+    assert tick(stranger, workspace, "alerts").status_code == 404
     assert Api().get(f"/workspaces/{workspace.id}/onboarding").status_code == 401

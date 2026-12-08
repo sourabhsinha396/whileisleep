@@ -23,12 +23,10 @@ def steps(request, workspace_id: int):
 
 @router.put("/workspaces/{workspace_id}/onboarding/{key}", response=list[OnboardingStepOut])
 def mark(request, workspace_id: int, key: str, payload: OnboardingMarkIn):
-    """Marks a step done or skipped by hand, or takes the mark back. Answers with every step."""
+    """Ticks a step by hand, or takes the tick back. Answers with every step."""
     workspace = owner_workspace(request.auth, workspace_id)
     try:
-        onboarding.mark(workspace, request.auth, key, payload.state)
+        onboarding.mark(workspace, request.auth, key, payload.done)
     except LookupError as error:
         raise HttpError(404, "No such step.") from error
-    except ValueError as error:
-        raise HttpError(400, str(error)) from error
     return onboarding.steps(workspace, request.auth)

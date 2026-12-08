@@ -72,22 +72,20 @@ class MarkerOut(Schema):
 
 class OnboardingStepOut(Schema):
     key: str
-    # Where it sits on the page: "chat", "ai" or "team".
-    group: str
-    # We can't see it from our data; only a person can mark it done.
+    # We can't see it from our data; only a person can tick it.
     manual: bool
-    # It can be skipped.
+    # Folded away on the page and left out of the count.
     optional: bool
     # Done because we saw the thing itself, so nobody can take it back.
     detected: bool
-    state: Literal["todo", "done", "skipped"]
-    # Who marked it by hand. None when it was detected, or is still to do.
+    done: bool
+    # Who ticked it by hand. None when it was detected, or is still to do.
     marked_by: MarkerOut | None
 
 
 class OnboardingMarkIn(Schema):
-    # "todo" takes a mark back.
-    state: Literal["todo", "done", "skipped"]
+    # False takes a tick back.
+    done: bool
 
 
 class IdentitySecretOut(Schema):

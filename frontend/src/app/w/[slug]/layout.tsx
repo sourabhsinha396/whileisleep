@@ -198,7 +198,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
             {/* Only when the agent needs attention: switched off, or on without an LLM (unless
                 connecting one is still a step of onboarding). */}
-            {(!workspace.ai_enabled || (!workspace.llm_ready && !onboarding.steps?.some((step) => step.key === "ai" && step.state === "todo"))) && (
+            {(!workspace.ai_enabled || (!workspace.llm_ready && !onboarding.steps?.some((step) => step.key === "ai" && !step.done))) && (
               <Link
                 href={`/w/${slug}/ai/behavior`}
                 className="block rounded-lg border bg-surface p-3 text-xs shadow-sm transition-colors hover:border-primary/40"

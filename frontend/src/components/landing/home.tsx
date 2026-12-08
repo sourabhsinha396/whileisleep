@@ -10,6 +10,7 @@ import { Demo } from "@/components/landing/demo";
 import { Faq } from "@/components/landing/faq";
 import { HeroVisual } from "@/components/landing/hero-visual";
 import { PricingPlans } from "@/components/landing/pricing-plans";
+import { Sheet, Title } from "@/components/landing/sheet";
 import { Sleeper } from "@/components/landing/sleeper";
 import { Tiles } from "@/components/landing/tiles";
 import { AuroraText } from "@/components/magicui/aurora-text";
@@ -169,23 +170,5 @@ export function Home({ footer, origin }: { footer: React.ReactNode; origin: stri
 
       {footer}
     </div>
-  );
-}
-
-function Sheet({ id, className = "py-20 sm:py-28", children }: { id?: string; className?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className={`mx-auto max-w-[88rem] scroll-mt-3 rounded-[20px] bg-[var(--sheet)] ring-1 ring-black/[0.04] dark:ring-white/[0.05] ${className}`}>
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">{children}</div>
-    </section>
-  );
-}
-
-/** Two lines, the second quieter. */
-function Title({ first, second }: { first: string; second: string }) {
-  return (
-    <h2 className="text-center text-[2.25rem] leading-[1.05] font-normal tracking-[-0.045em] text-balance sm:text-5xl">
-      {first}
-      <span className="block text-[var(--ink-quiet)]">{second}</span>
-    </h2>
   );
 }

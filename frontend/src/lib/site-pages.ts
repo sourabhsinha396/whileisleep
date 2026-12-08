@@ -12,8 +12,8 @@ export interface SitePage {
   updated?: string;
   /** Says who runs the site, so it only exists when that is known. */
   needsOperator: boolean;
-  /** Markdown. */
-  body: (by: Operator | null) => string;
+  /** Markdown. About has none: it is drawn, in components/about. */
+  body?: (by: Operator | null) => string;
 }
 
 const POLICIES_UPDATED = "November 25, 2026";
@@ -27,21 +27,9 @@ export const SITE_PAGES: Record<string, SitePage> = {
   about: {
     label: "About",
     title: "About us",
-    description: "whileisleep is open-source customer chat: an AI agent answers from your own data, and a person takes over when one is needed.",
+    description: "whileisleep is open-source customer chat, built in the open by one developer. Who makes it, what we care about, and the decisions that shaped it.",
     intro: "Customer chat for people who can't be online all day, and shouldn't have to be.",
     needsOperator: false,
-    body: (by) => `
-## Why it exists
-
-Customers ask at any hour. Most questions have an answer already: in a help article, in an order system, in someone's head. whileisleep gives that answer right away, and wakes you only for the chats that need a person.
-
-## What we care about
-
-- **Answers from real data.** The agent reads your articles and calls your APIs and MCP servers, so it looks things up instead of guessing.
-- **A person is always possible.** Visitors can ask for one, and the AI stays quiet while your team has the chat.
-- **Your own AI key.** You pay OpenAI, Anthropic, Google or OpenRouter directly, at their price. We add nothing on top.
-- **Open source.** Run it on your own server for free, with every feature, or let us host it.
-${by ? `\n## Who runs this site\n\n${by.name}. Say hello on the [contact page](/contact).\n` : ""}`,
   },
   contact: {
     label: "Contact",

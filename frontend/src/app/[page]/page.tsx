@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { About } from "@/components/about/about";
 import { DocMarkdown } from "@/components/docs/markdown";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -25,6 +26,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function SitePage(props: Props) {
   const { page, by } = await load(props);
+  if (!page.body) return <About page={page} by={by} />;
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />

@@ -1,9 +1,10 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SitePage, { generateMetadata } from "@/app/[page]/page";
 import sitemap from "@/app/sitemap";
 import { SiteFooter } from "@/components/site-footer";
+import { DECISIONS, LOGS, MAKER, REPO, decisionUrl, logUrl, type Log } from "@/lib/about";
 import { operator } from "@/lib/operator";
 import { SITE_PAGES } from "@/lib/site-pages";
 
@@ -16,6 +17,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/ui", () => ({ Logo: () => null, ThemeToggle: () => null }));
 
 const SLUGS = ["about", "contact", "privacy", "terms", "refunds"];
+const LOG_URLS = (Object.keys(LOGS) as Log[]).map(logUrl);
 const props = (page: string) => ({ params: Promise.resolve({ page }) });
 
 async function render(slug: string): Promise<HTMLElement> {
@@ -50,10 +52,11 @@ describe.each(SLUGS)("/%s", (slug) => {
   });
 
   it("links only to pages that are there", async () => {
-    const known = ["/", "/#demo", "/pricing", "/docs", "/docs/self-hosting", "/login", "https://github.com/sourabhsinha396/whileisleep", ...SLUGS.map((one) => `/${one}`)];
+    const known = ["/", "/#demo", "/pricing", "/docs", "/docs/self-hosting", "/login", REPO, `${REPO}/issues`, MAKER.profile, ...SLUGS.map((one) => `/${one}`)];
     for (const link of (await render(slug)).querySelectorAll("a")) {
       const href = link.getAttribute("href") ?? "";
-      if (href !== "mailto:hello@acme.test") expect(known).toContain(href);
+      // An entry of a decision log is the log's address and the entry's heading.
+      if (href !== "mailto:hello@acme.test" && !LOG_URLS.includes(href.split("#")[0])) expect(known).toContain(href);
     }
   });
 
@@ -74,6 +77,35 @@ describe("the footer", () => {
   it("leaves out a group with no pages", () => {
     settings("", "");
     expect(titles()).toEqual(["Product", "Resources", "Company"]);
+  });
+});
+
+describe("about", () => {
+  it("says who makes whileisleep, with a photo that is there", async () => {
+    const page = await render("about");
+    expect(page.textContent).toContain(MAKER.name);
+    expect(page.querySelector(`a[href="${MAKER.profile}"]`)).not.toBeNull();
+    expect(page.querySelector("main img")?.getAttribute("alt")).toContain(MAKER.name);
+    expect(readdirSync("public")).toContain(MAKER.photo.slice(1));
+  });
+
+  it("says who runs this site, who need not be the maker", async () => {
+    const page = await render("about");
+    expect(page.textContent).toContain("This site is run by Acme Ltd.");
+    expect(page.querySelector('a[href="/contact"]')).not.toBeNull();
+  });
+
+  // The logs wrap their lines, and each entry runs to the next heading.
+  const entries = (log: Log) =>
+    readFileSync(`../docs/${LOGS[log].file}`, "utf8")
+      .split(/^## /m)
+      .map((entry) => entry.replace(/\s+/g, " "));
+
+  it.each(DECISIONS)("quotes the $log log of $date word for word", async (decision) => {
+    const entry = entries(decision.log).find((one) => one.startsWith(`${decision.date}: ${decision.heading} `));
+    expect(entry).toContain(decision.quote);
+    const link = (await render("about")).querySelector(`a[href="${decisionUrl(decision)}"]`);
+    expect(link?.textContent).toContain(decision.quote);
   });
 });
 

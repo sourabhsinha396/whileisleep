@@ -4,6 +4,11 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: The About page shows who makes it, and a few decisions
+
+**Decision.** The About page says who is behind whileisleep, with a photo, and quotes three to five of the most
+important decisions from these logs, not a long list.
+
 ## 2026-12-08: Onboarding speaks in a few words
 
 **Decision.** The onboarding page fits the brand and helps new users without much text: each step is a label, one

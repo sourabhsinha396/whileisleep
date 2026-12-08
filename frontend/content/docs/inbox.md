@@ -28,7 +28,7 @@ The organization's owner picks the sound, its volume, what to alert about and wh
 
 - A **reply** goes to the visitor. It can have bold, italic, links and lists.
 - A **note** is only for your team. The visitor never sees it.
-- Files can be attached once you connect your storage under **Settings › Storage**: pictures, PDF, text, CSV, Word and Excel, up to 10 MB each and five per message.
+- Files can be attached once you connect your storage under **Settings › Storage**: pictures, PDF, text, CSV, Word and Excel, up to 10 MB each and five per message. The AI sees the pictures visitors send, not the other files.
 
 ## Saved replies
 

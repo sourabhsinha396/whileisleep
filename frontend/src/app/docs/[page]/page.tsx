@@ -48,9 +48,13 @@ export default async function DocPage({ params }: Props) {
     <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_13rem]">
       <main className="max-w-3xl min-w-0">
         <StructuredData data={breadcrumbData(title, slug, origin)} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-balance">{title}</h1>
-        <p className="mt-2 text-muted-foreground">{description}</p>
-        <CopyPage slug={slug} markdown={markdown} />
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight text-balance">{title}</h1>
+            <p className="mt-2 text-muted-foreground">{description}</p>
+          </div>
+          <CopyPage slug={slug} markdown={markdown} className="sm:mt-1.5" />
+        </header>
         {/* A new page starts closed, and unedited. */}
         <DocBody key={slug} slug={slug} body={body} edited={edited} youtubeId={youtubeId}>
           {youtubeId && <DocVideo key={youtubeId} id={youtubeId} title={title} />}

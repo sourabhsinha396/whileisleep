@@ -35,6 +35,25 @@ export function DocNav({ sections }: { sections: DocSection[] }) {
           </ul>
         </div>
       ))}
+      <div>
+        <p className="px-3 text-xs font-semibold text-muted-foreground">For AI tools</p>
+        <ul className="mt-1.5 space-y-0.5">
+          {[
+            ["/llms.txt", "llms.txt"],
+            ["/llms-full.txt", "llms-full.txt"],
+          ].map(([href, label]) => (
+            <li key={href}>
+              <a
+                href={href}
+                target="_blank"
+                className="block rounded-md px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
   return (

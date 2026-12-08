@@ -149,6 +149,17 @@ cd ../frontend && pnpm install --frozen-lockfile && pnpm build && pm2 reload eco
 
 Migrations run automatically before the new version starts. The backend's code is mounted into the containers, so run the commands together: a pull alone changes files under the running app. Postgres and Redis keep running. After a change to `frontend/.env`, run the last line again.
 
+### From a version before 8 December 2026
+
+Postgres now runs from an image with the pgvector extension, for help center search by meaning. It is the same Postgres 17, so the data stays as it is. Take a [backup](#backups) first, then switch the database over once, before the steps above:
+
+```sh
+cd /opt/whileisleep/backend && git pull
+docker compose pull db && docker compose up -d db
+```
+
+Without it the migrations stop with `extension "vector" is not available`, and the new version doesn't start.
+
 ### From a version with the frontend in Docker
 
 Move the settings of the old `.env` at the top of the repository: the ports (except `FRONTEND_PORT`) and `COMPOSE_PROFILES` to `backend/.env`, `FRONTEND_PORT` to `WEB_PORT` in `frontend/.env`, and the rest to `frontend/.env`. `POSTGRES_PORT` in `backend/.env` is now the port Docker opens. Delete the old file, pull, remove the old frontend and start as in step 3:

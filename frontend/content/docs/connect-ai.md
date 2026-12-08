@@ -13,6 +13,8 @@ You bring your own AI account. Your provider bills you directly, at its own pric
 2. Under **API keys**, paste a key from OpenAI, Anthropic, Google Gemini or OpenRouter.
 3. Under **Model**, pick the provider and a model, and save. The model must support tool calling.
 
+The AI sees the newest four pictures a visitor sends, if the model reads pictures. With one that doesn't, it answers without them and your team gets an internal note. It doesn't open PDFs or other documents.
+
 Keys are encrypted on the server and never shown again. Every workspace of the organization uses them.
 
 ## Pick a fallback

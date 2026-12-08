@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 
 /** Copies a page of the docs as Markdown, to paste into a chat with an LLM. */
-export function CopyPage({ slug, markdown }: { slug: string; markdown: string }) {
+export function CopyPage({ slug, markdown, className = "" }: { slug: string; markdown: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -21,7 +21,7 @@ export function CopyPage({ slug, markdown }: { slug: string; markdown: string })
   }
 
   return (
-    <div className="mt-4 flex items-center gap-3">
+    <div className={`flex shrink-0 items-center gap-3 ${className}`}>
       <Button size="sm" variant="secondary" onClick={copy} title="Copy as Markdown, for an LLM">
         {copied ? <Check size={14} /> : <Copy size={14} />}
         <span aria-live="polite">{copied ? "Copied" : "Copy page"}</span>

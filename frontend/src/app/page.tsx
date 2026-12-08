@@ -8,7 +8,7 @@ const DESCRIPTION =
   "Open-source customer chat. The AI agent answers from your articles, APIs and MCP servers, and wakes you only for chats that need a human.";
 
 export const generateMetadata = () =>
-  publicMetadata({ title: "whileisleep: open-source AI customer support chat", absoluteTitle: true, description: DESCRIPTION, path: "/" });
+  publicMetadata({ title: "Whileisleep: Open-source AI customer support chat", absoluteTitle: true, description: DESCRIPTION, path: "/" });
 
 export default async function HomePage() {
   return (

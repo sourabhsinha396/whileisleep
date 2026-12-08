@@ -7,7 +7,7 @@ import { Captcha } from "@/components/captcha";
 import { ForgotLink } from "@/components/forgot-link";
 import { GoogleButton } from "@/components/google-button";
 import { Button, ErrorText, Field, inputClass, Logo, LogoMark, ThemeToggle } from "@/components/ui";
-import { api, setToken, type User } from "@/lib/api";
+import { api, setSignedIn, type User } from "@/lib/api";
 import { loginError } from "@/lib/google";
 import { identifyUser } from "@/lib/replay";
 
@@ -42,8 +42,8 @@ export default function LoginPage() {
     setError("");
     try {
       const body = mode === "login" ? { email: form.email, password: form.password, captcha } : { ...form, captcha };
-      const session = await api<{ token: string; user: User }>(`/auth/${mode}`, { method: "POST", body });
-      setToken(session.token);
+      const session = await api<{ user: User }>(`/auth/${mode}`, { method: "POST", body });
+      setSignedIn(true);
       identifyUser(session.user);
       router.replace("/app");
     } catch (err) {

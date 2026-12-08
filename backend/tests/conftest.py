@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.test import Client
 
+from apps.accounts import sessions
 from apps.agent import embeddings, providers, queries
 from apps.billing import services as billing_services
 from whileisleep import outbound
@@ -145,6 +146,11 @@ class Listener:
 @pytest.fixture
 def listen(fake_redis):
     return lambda *channels: Listener(fake_redis, *channels)
+
+
+def session_token(response) -> str:
+    """The login token a sign-in response put in its cookie (apps.accounts.sessions)."""
+    return response.cookies[sessions.COOKIE].value
 
 
 class Api:

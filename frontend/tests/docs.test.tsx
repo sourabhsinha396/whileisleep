@@ -153,7 +153,7 @@ describe("in the browser", () => {
     root = createRoot(host);
     calls.length = 0;
     superuser = true;
-    localStorage.setItem("whileisleep:token", "at_1");
+    localStorage.setItem("whileisleep:signed-in", "1");
     vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
       if (path.endsWith("/auth/me")) return Response.json({ is_superuser: superuser });
       calls.push({ path, body: JSON.parse(String(init.body)) });

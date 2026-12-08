@@ -7,10 +7,10 @@ from django.contrib.auth.models import User
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 
 from apps.accounts import apis, tasks
-from apps.accounts.models import AuthToken
+from apps.accounts.models import AuthToken, digest
 from whileisleep import mail as mails
 
-from .conftest import Api
+from .conftest import Api, session_token
 from .factories import AuthTokenFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -79,7 +79,7 @@ def test_the_whole_way(anon, brevo, user):
     done = reset(key_in(mail))
     assert done.status_code == 200
     # Logged in here, and nowhere else.
-    assert list(AuthToken.objects.filter(user=user).values_list("key", flat=True)) == [done.json()["token"]]
+    assert list(AuthToken.objects.filter(user=user).values_list("key_hash", flat=True)) == [digest(session_token(done))]
     old, new = ({"email": user.email, "password": password} for password in ("password123", NEW))
     assert anon.post("/auth/login", old).status_code == 401
     assert anon.post("/auth/login", new).status_code == 200

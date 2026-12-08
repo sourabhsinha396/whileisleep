@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GoogleLoginPage from "@/app/login/google/page";
 import { GoogleButton } from "@/components/google-button";
-import { getToken, setToken } from "@/lib/api";
+import { isSignedIn, setSignedIn } from "@/lib/api";
 import { loginError } from "@/lib/google";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -24,7 +24,7 @@ async function show(element: React.ReactNode, answer: () => Response) {
 
 beforeEach(() => {
   router.replace.mockClear();
-  setToken("");
+  setSignedIn(false);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -50,17 +50,17 @@ describe("the button", () => {
 });
 
 describe("coming back", () => {
-  it("swaps the cookie for a token, once", async () => {
-    const fetched = await show(<GoogleLoginPage />, () => Response.json({ token: "at_1", user: {} }));
+  it("swaps the cookie for the login cookie, once", async () => {
+    const fetched = await show(<GoogleLoginPage />, () => Response.json({ user: {} }));
     expect(fetched).toHaveBeenCalledTimes(1);
     expect(fetched.mock.calls[0][0]).toBe("/api/v1/auth/google/session");
-    expect(getToken()).toBe("at_1");
+    expect(isSignedIn()).toBe(true);
     expect(router.replace).toHaveBeenCalledWith("/app");
   });
 
   it("goes back to the form when the cookie is gone", async () => {
     await show(<GoogleLoginPage />, () => Response.json({ detail: "x" }, { status: 401 }));
-    expect(getToken()).toBe("");
+    expect(isSignedIn()).toBe(false);
     expect(router.replace).toHaveBeenCalledWith("/login?error=google_expired");
   });
 });

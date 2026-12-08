@@ -224,6 +224,8 @@ CELERY_BEAT_SCHEDULE = {
 
 # The dashboard's public address, where a payment page sends people back to.
 SITE_URL = (os.environ.get("SITE_URL") or "http://localhost:3004").rstrip("/")
+# A dashboard login lasts this long; then the person logs in again (apps.accounts.sessions).
+DASHBOARD_SESSION_DAYS = 90
 
 # Selling the hosted plan (apps.billing). Off unless all of it is set: on your own server
 # everything is free. Only the webhook key is optional: payments work without it.

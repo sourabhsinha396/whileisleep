@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ForgotPasswordPage from "@/app/forgot-password/page";
 import ResetPasswordPage from "@/app/reset-password/page";
 import { ForgotLink } from "@/components/forgot-link";
-import { getToken, setToken } from "@/lib/api";
+import { isSignedIn, setSignedIn } from "@/lib/api";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -41,7 +41,7 @@ async function fill(value: string) {
 beforeEach(() => {
   sent = [];
   router.replace.mockClear();
-  setToken("");
+  setSignedIn(false);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -78,10 +78,10 @@ describe("asking for a link", () => {
 describe("choosing a new password", () => {
   it("sends what follows the #, and logs in", async () => {
     window.location.hash = "MQ.abc-123";
-    await show(<ResetPasswordPage />, Response.json({ token: "at_9", user: {} }));
+    await show(<ResetPasswordPage />, Response.json({ user: {} }));
     await fill("a-new-password");
     expect(sent).toEqual([["/api/v1/auth/password/reset", { key: "MQ.abc-123", password: "a-new-password" }]]);
-    expect(getToken()).toBe("at_9");
+    expect(isSignedIn()).toBe(true);
     expect(router.replace).toHaveBeenCalledWith("/app");
   });
 
@@ -91,7 +91,7 @@ describe("choosing a new password", () => {
     await fill("a-new-password");
     expect(host.textContent).toContain("This link has expired.");
     expect(host.querySelector('a[href="/forgot-password"]')).not.toBeNull();
-    expect(getToken()).toBe("");
+    expect(isSignedIn()).toBe(false);
   });
 
   it("needs a link", async () => {

@@ -8,24 +8,59 @@ import type { PatternName } from "@/lib/patterns";
 import { forgetUser } from "@/lib/replay";
 import type { Action, Condition } from "@/lib/rules";
 
-const TOKEN_KEY = "whileisleep:token";
+// The login itself is an httpOnly cookie that only the server reads (apps/accounts/sessions.py).
+// The page keeps only a hint that someone is logged in, to know where to send them first.
+const SIGNED_IN_KEY = "whileisleep:signed-in";
+// Where logins were kept before they were cookies. Moved into the cookie once, then removed.
+const OLD_TOKEN_KEY = "whileisleep:token";
 
-export function getToken(): string {
+function stored(key: string): string {
   if (typeof window === "undefined") return "";
   try {
-    return localStorage.getItem(TOKEN_KEY) ?? "";
+    return localStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
 }
 
-export function setToken(token: string) {
+/** Whether this browser has logged in, as far as the page knows. The server has the last word. */
+export function isSignedIn(): boolean {
+  return Boolean(stored(SIGNED_IN_KEY) || stored(OLD_TOKEN_KEY));
+}
+
+export function setSignedIn(on: boolean) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (on) localStorage.setItem(SIGNED_IN_KEY, "1");
+    else localStorage.removeItem(SIGNED_IN_KEY);
+    localStorage.removeItem(OLD_TOKEN_KEY);
   } catch {
     /* ignore */
   }
+}
+
+let moving: Promise<void> | null = null;
+
+/** A login from before cookies: hands its token to the server once, which puts it in the cookie.
+ * Kept until the server says yes or no: a server not yet updated answers neither, and meanwhile
+ * the token goes along as before (`oldLogin`), so the order of a deploy doesn't log anyone out. */
+function moveOldLogin(): Promise<void> {
+  const old = stored(OLD_TOKEN_KEY);
+  if (!old) return Promise.resolve();
+  moving ??= fetch("/api/v1/auth/session", { method: "POST", headers: { Authorization: `Bearer ${old}` } })
+    .then((response) => {
+      if (response.ok || response.status === 401) {
+        setSignedIn(response.ok);
+        moving = null;
+      }
+    })
+    .catch(() => {});
+  return moving;
+}
+
+/** The header for a login not yet moved into the cookie; empty once it is. */
+export function oldLogin(): Record<string, string> {
+  const old = stored(OLD_TOKEN_KEY);
+  return old ? { Authorization: `Bearer ${old}` } : {};
 }
 
 export class ApiError extends Error {
@@ -37,21 +72,19 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls /api/v1 with the dashboard token. 401 sends you to the login page. */
+/** Calls /api/v1; the browser sends the login cookie. 401 sends you to the login page. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  await moveOldLogin();
   // A form (a file upload) is sent as it is: the browser writes its content type.
   const form = init.body instanceof FormData;
   const response = await fetch(`/api/v1${path}`, {
     method: init.method ?? "GET",
-    headers: {
-      ...(form ? {} : { "Content-Type": "application/json" }),
-      ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
-    },
+    headers: { ...(form ? {} : { "Content-Type": "application/json" }), ...oldLogin() },
     body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
   });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && !path.startsWith("/auth/")) {
-    setToken("");
+    setSignedIn(false);
     forgetUser();
     // Not in a component, so no router here; a full load also clears stale state.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination

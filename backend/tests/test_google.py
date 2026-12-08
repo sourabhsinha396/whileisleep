@@ -11,7 +11,7 @@ from apps.accounts import google as google_login
 from apps.accounts.models import AuthToken, Profile
 from apps.workspaces.models import Organization
 
-from .conftest import Api
+from .conftest import Api, session_token
 from .factories import AuthTokenFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -67,7 +67,7 @@ def log_in(google, api=None, **changes):
 def token_of(api) -> str:
     response = api.post("/auth/google/session")
     assert response.status_code == 200, response.content
-    return response.json()["token"]
+    return session_token(response)
 
 
 def refused(response) -> str:

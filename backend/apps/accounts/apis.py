@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.http import HttpResponse
 from ninja import File, Router, UploadedFile
 from ninja.errors import HttpError
 
@@ -8,8 +9,8 @@ from apps.workspaces.services import organization_for
 from whileisleep import images
 from whileisleep.client_ip import client_ip
 
-from . import captcha, google, passwords, tasks
-from .models import AuthToken, Profile, photo_url
+from . import captcha, google, passwords, sessions, tasks
+from .models import Profile, photo_url
 from .schemas import CaptchaOut, ForgotIn, GoogleOut, LoginIn, PasswordOut, ResetIn, SessionOut, SignupIn, UserOut
 from .security import token_auth
 
@@ -31,8 +32,10 @@ def user_out(user) -> dict:
     }
 
 
-def session_for(user) -> dict:
-    return {"token": AuthToken.objects.create(user=user).key, "user": user_out(user)}
+def session_for(response: HttpResponse, user) -> dict:
+    """Logs `user` in on this browser (the cookie, apps.accounts.sessions)."""
+    sessions.start(response, user)
+    return {"user": user_out(user)}
 
 
 @router.get("/captcha", response=CaptchaOut)
@@ -41,7 +44,7 @@ def captcha_key(request):
 
 
 @router.post("/signup", response=SessionOut)
-def signup(request, payload: SignupIn):
+def signup(request, response: HttpResponse, payload: SignupIn):
     if not settings.SIGNUP_ENABLED:
         raise HttpError(403, "Sign-up is closed on this installation. Ask its owner for an account.")
     captcha.require(request, payload.captcha)
@@ -50,16 +53,16 @@ def signup(request, payload: SignupIn):
         raise HttpError(400, "An account with this email already exists.")
     user = User.objects.create_user(username=email, email=email, password=payload.password, first_name=payload.name)
     organization_for(user)
-    return session_for(user)
+    return session_for(response, user)
 
 
 @router.post("/login", response=SessionOut)
-def login(request, payload: LoginIn):
+def login(request, response: HttpResponse, payload: LoginIn):
     captcha.require(request, payload.captcha)
     user = authenticate(request, username=payload.email.lower(), password=payload.password)
     if user is None:
         raise HttpError(401, "Wrong email or password.")
-    return session_for(user)
+    return session_for(response, user)
 
 
 @router.get("/google", response=GoogleOut)
@@ -86,13 +89,13 @@ def google_callback(request):
 
 
 @router.post("/google/session", response=SessionOut)
-def google_session(request):
-    """The token of whoever just logged in with Google in this browser."""
+def google_session(request, response: HttpResponse):
+    """Logs in whoever just logged in with Google in this browser."""
     require_google()
     user = google.swap_ticket(request)
     if user is None:
         raise HttpError(401, "That login has expired. Try again.")
-    return session_for(user)
+    return session_for(response, user)
 
 
 @router.get("/password", response=PasswordOut)
@@ -115,7 +118,7 @@ def forgot_password(request, payload: ForgotIn):
 
 
 @router.post("/password/reset", response=SessionOut)
-def reset_password(request, payload: ResetIn):
+def reset_password(request, response: HttpResponse, payload: ResetIn):
     if not hit("reset", client_ip(request) or "-", RESETS_PER_ADDRESS, 3600):
         raise HttpError(429, "Too many tries. Wait an hour and try again.")
     user = passwords.reset(payload.key, payload.password)
@@ -123,14 +126,23 @@ def reset_password(request, payload: ResetIn):
         raise HttpError(400, "This link has expired or was already used.")
     if settings.MAIL_ENABLED:
         tasks.send_changed.delay(user.email)
-    return session_for(user)
+    return session_for(response, user)
 
 
-@router.post("/logout", auth=token_auth)
-def logout(request):
-    token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-    AuthToken.objects.filter(key=token).delete()
+@router.post("/logout")
+def logout(request, response: HttpResponse):
+    """Ends this login and clears the cookie. Works when already logged out too."""
+    sessions.end(request, response)
     return {"ok": True}
+
+
+@router.post("/session", response=SessionOut, auth=token_auth)
+def adopt_session(request, response: HttpResponse):
+    """Moves a login the browser kept in localStorage (before logins were cookies) into the cookie.
+    Sent once by a dashboard that still has one, with it as a bearer. To remove after 2027-03."""
+    raw, _ = sessions.token_of(request)
+    sessions.set_cookie(response, raw)
+    return {"user": user_out(request.auth)}
 
 
 @router.get("/me", response=UserOut, auth=token_auth)

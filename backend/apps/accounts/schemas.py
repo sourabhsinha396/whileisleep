@@ -54,5 +54,4 @@ class ResetIn(Schema):
 
 
 class SessionOut(Schema):
-    token: str
     user: UserOut

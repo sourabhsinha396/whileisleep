@@ -5,7 +5,7 @@ on Redis costs a coroutine rather than a thread. Everything else stays on the WS
 process; the proxy sends only the two stream paths here.
 
     GET /api/v1/widget/{key}/stream          X-Visitor-Token: vt_...
-    GET /api/v1/workspaces/{id}/stream       Authorization: Bearer ...
+    GET /api/v1/workspaces/{id}/stream       the login cookie, or Authorization: Bearer ...
 
 Tokens go in headers, never the URL (URLs end up in logs), so browsers read these with
 fetch() rather than EventSource, which can't send headers.
@@ -38,6 +38,7 @@ from django.db import connections
 from django.http import JsonResponse, StreamingHttpResponse
 from django.utils import timezone
 
+from apps.accounts import sessions
 from apps.accounts.models import AuthToken
 from apps.conversations.models import Message, Visitor
 from apps.conversations.serializers import message_out
@@ -228,12 +229,9 @@ def inbox_backlog(workspace_id: int, after: int | None) -> list[Event]:
 async def inbox_stream(request, workspace_id: int):
     if refused := refuse(request):
         return refused
-    scheme, _, key = request.headers.get("Authorization", "").partition(" ")
-    token = (
-        await AuthToken.objects.select_related("user").filter(key=key, user__is_active=True).afirst()
-        if scheme.lower() == "bearer" and key
-        else None
-    )
+    # The login cookie, or a bearer header (apps.accounts.sessions). A GET, so no origin check.
+    key, _ = sessions.token_of(request)
+    token = await AuthToken.matching(key).afirst() if key else None
     if token is None:
         return error(401, "Unauthorized")
     if not await Workspace.objects.filter(pk=workspace_id, memberships__user=token.user).aexists():

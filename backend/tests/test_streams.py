@@ -8,6 +8,7 @@ from asgiref.sync import async_to_sync, sync_to_async
 from django.db import connection
 from django.test import AsyncClient
 
+from apps.accounts import sessions
 from apps.conversations.models import Message, Visitor
 from apps.conversations.services import add_message
 from apps.realtime import bus, events, presence, views
@@ -330,6 +331,21 @@ def test_the_inbox_stream_needs_a_member(conversation, fake_redis):
     stranger = AuthTokenFactory().key
     response = run(lambda: AsyncClient().get(path, headers={"Authorization": f"Bearer {stranger}"}))
     assert response.status_code == 404
+
+
+def test_the_inbox_opens_with_the_login_cookie(conversation, token, fake_redis):
+    """The dashboard sends no header: its login is the httpOnly cookie (apps.accounts.sessions)."""
+
+    async def scenario():
+        client = AsyncClient()
+        client.cookies[sessions.COOKIE] = token
+        response = await client.get(f"/api/v1/workspaces/{conversation.workspace_id}/stream")
+        assert response.status_code == 200, response.content
+        stream = Stream(response)
+        await stream.next()
+        await stream.close()
+
+    run(scenario)
 
 
 def test_the_frame_format():

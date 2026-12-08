@@ -1,4 +1,4 @@
-import { getToken } from "@/lib/api";
+import { isSignedIn } from "@/lib/api";
 import { startReplay } from "@/lib/replay";
 
-startReplay(Boolean(getToken()));
+startReplay(isSignedIn());

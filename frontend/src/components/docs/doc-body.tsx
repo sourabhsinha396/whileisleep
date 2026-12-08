@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, ErrorText, inputClass, Spinner } from "@/components/ui";
-import { api, getToken, type User } from "@/lib/api";
+import { api, isSignedIn, type User } from "@/lib/api";
 
 // Only a superuser ever loads the editor.
 const DocEditor = dynamic(() => import("@/components/docs/doc-editor").then((module) => module.DocEditor), { loading: () => <Spinner /> });
@@ -19,9 +19,9 @@ export function DocBody({ slug, body, edited, youtubeId, children }: { slug: str
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     let gone = false;
-    // An old token is no reason to bother a reader.
+    // An expired login is no reason to bother a reader.
     api<User>("/auth/me").then((me) => !gone && setSuperuser(me.is_superuser), () => {});
     return () => {
       gone = true;

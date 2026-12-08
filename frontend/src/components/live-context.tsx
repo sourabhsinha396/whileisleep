@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { getToken, type ConversationRow, type Message } from "@/lib/api";
+import { oldLogin, type ConversationRow, type Message } from "@/lib/api";
 import { openLiveStream } from "@/lib/live-stream";
 
 /** What the workspace's live stream sends (apps/realtime on the server). */
@@ -42,7 +42,8 @@ export function LiveProvider({ workspaceId, children }: { workspaceId: number; c
     const emit = (event: InboxEvent) => listeners.current.forEach((listener) => listener(event));
     const stream = openLiveStream({
       url: `/api/v1/workspaces/${workspaceId}/stream`,
-      headers: (): Record<string, string> => (getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      // The browser sends the login cookie.
+      headers: oldLogin,
       lastEventId: () => lastId,
       onEvent: (raw) => {
         const event = raw as InboxEvent;

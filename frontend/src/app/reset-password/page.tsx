@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthCard } from "@/components/auth-card";
 import { Button, ErrorText, Field, inputClass } from "@/components/ui";
-import { api, setToken, type User } from "@/lib/api";
+import { api, setSignedIn, type User } from "@/lib/api";
 import { identifyUser } from "@/lib/replay";
 
 /** Where the link in the email leads: /reset-password#<key>. */
@@ -30,8 +30,8 @@ export default function ResetPasswordPage() {
     setBusy(true);
     setError("");
     try {
-      const session = await api<{ token: string; user: User }>("/auth/password/reset", { method: "POST", body: { key, password } });
-      setToken(session.token);
+      const session = await api<{ user: User }>("/auth/password/reset", { method: "POST", body: { key, password } });
+      setSignedIn(true);
       identifyUser(session.user);
       router.replace("/app");
     } catch (err) {

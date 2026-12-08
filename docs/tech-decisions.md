@@ -4,6 +4,17 @@ Technical decisions made by the project owner, newest first. Each says what was 
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Product decisions are in [product-decisions.md](product-decisions.md).
 
+## 2026-12-08: Dashboard logins in an httpOnly cookie, tokens hashed
+
+**Decision.** The dashboard's login is an httpOnly, SameSite=Lax cookie instead of a token in
+localStorage, and the database keeps only a SHA-256 of each token. Changes made on the cookie must
+come from our own site (Origin or Referer). A login lasts 90 days. Logins from before move into the
+cookie by themselves on the next visit, so nobody is logged out.
+
+**Why.** A script slipped into the page could read localStorage and carry the login off; it can't read
+an httpOnly cookie. A copy of the database (a backup, a leak) shouldn't log anyone in. Owner: important
+before real growth.
+
 ## 2026-12-08: Help center search by meaning, with pgvector and the customer's own key
 
 **Decision.** Postgres runs the `pgvector/pgvector:pg17-trixie` image. Passages of help centers too big to read

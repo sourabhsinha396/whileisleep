@@ -10,7 +10,7 @@ import { LiveProvider } from "@/components/live-context";
 import { AlertSwitches, TeamAlerts } from "@/components/team-alerts";
 import { Avatar, CoverImage, Logo, Spinner, ThemeToggle } from "@/components/ui";
 import { WorkspaceContext } from "@/components/workspace-context";
-import { api, getToken, setToken, type User, type Workspace } from "@/lib/api";
+import { api, isSignedIn, setSignedIn, type User, type Workspace } from "@/lib/api";
 import { sidebarNotice } from "@/lib/billing";
 import { textOn } from "@/lib/contrast";
 import { bottomNav, isActive, mainNav, type NavItem } from "@/lib/nav";
@@ -86,7 +86,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const lastId = useRef<number>(undefined);
 
   useEffect(() => {
-    if (!getToken()) return router.replace("/login");
+    if (!isSignedIn()) return router.replace("/login");
     if (!data) return;
     if (workspace) {
       lastId.current = workspace.id;
@@ -111,7 +111,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   async function logout() {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
-    setToken("");
+    setSignedIn(false);
     forgetUser();
     router.replace("/login");
   }

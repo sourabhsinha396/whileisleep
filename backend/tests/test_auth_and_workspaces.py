@@ -2,7 +2,7 @@ import pytest
 
 from apps.workspaces.models import Membership
 
-from .conftest import Api
+from .conftest import Api, session_token
 from .factories import AuthTokenFactory, MembershipFactory, UserFactory, WorkspaceFactory
 
 pytestmark = pytest.mark.django_db
@@ -15,7 +15,7 @@ def test_signup_then_login(anon):
 
     logged_in = anon.post("/auth/login", {"email": "ana@example.com", "password": "longpassword"})
     assert logged_in.status_code == 200
-    me = Api(token=logged_in.json()["token"]).get("/auth/me")
+    me = Api(token=session_token(logged_in)).get("/auth/me")
     assert me.json()["name"] == "Ana"
 
 

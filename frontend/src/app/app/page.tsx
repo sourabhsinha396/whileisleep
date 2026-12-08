@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Spinner } from "@/components/ui";
-import { api, getToken, type Workspace } from "@/lib/api";
+import { api, isSignedIn, type Workspace } from "@/lib/api";
 
 /** /app: sends you to your first workspace, to create one, or to log in. */
 export default function Home() {
   const router = useRouter();
   useEffect(() => {
-    if (!getToken()) {
+    if (!isSignedIn()) {
       router.replace("/login");
       return;
     }

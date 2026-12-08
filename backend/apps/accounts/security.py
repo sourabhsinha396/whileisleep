@@ -1,14 +1,17 @@
 from ninja.security import HttpBearer
 
-from .models import AuthToken
+from . import sessions
 
 
 class TokenAuth(HttpBearer):
-    """Dashboard auth: `Authorization: Bearer <AuthToken.key>`. Sets request.auth to the user."""
+    """Dashboard auth: the login cookie, or `Authorization: Bearer <token>` (apps.accounts.sessions).
+    Sets request.auth to the user."""
 
-    def authenticate(self, request, token):
-        row = AuthToken.objects.select_related("user").filter(key=token, user__is_active=True).first()
-        return row.user if row else None
+    def __call__(self, request):
+        return sessions.user_for(request)
+
+    def authenticate(self, request, token):  # pragma: no cover - __call__ does the work
+        return sessions.user_for(request)
 
 
 token_auth = TokenAuth()

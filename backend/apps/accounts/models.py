@@ -1,24 +1,51 @@
+import hashlib
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from whileisleep.folders import user_photo
 
 
 def new_token() -> str:
-    return "at_" + secrets.token_urlsafe(24)
+    return "at_" + secrets.token_urlsafe(32)
+
+
+def digest(raw: str) -> str:
+    """What the database keeps of a token: its SHA-256. A copy of the table logs nobody in."""
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 class AuthToken(models.Model):
-    """Bearer token for the dashboard. One per login; deleting it logs that session out."""
+    """One dashboard login. The browser holds the token in an httpOnly cookie
+    (apps.accounts.sessions); here is only its hash. Deleting the row logs that session out.
 
-    key = models.CharField(max_length=64, unique=True, default=new_token)
+    The token itself exists only while the login is made: `AuthToken.objects.create(user=...)`
+    puts it on the new row as `.key`, once, to hand to the browser.
+    """
+
+    key_hash = models.CharField(max_length=64, unique=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="auth_tokens")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"token for {self.user}"
+
+    def save(self, *args, **kwargs):
+        if not self.key_hash:
+            self.key = new_token()
+            self.key_hash = digest(self.key)
+        super().save(*args, **kwargs)
+
+    @staticmethod
+    def matching(raw: str):
+        """The live login this token is for, as a queryset (also for async views)."""
+        since = timezone.now() - timedelta(days=settings.DASHBOARD_SESSION_DAYS)
+        return AuthToken.objects.select_related("user").filter(
+            key_hash=digest(raw), user__is_active=True, created_at__gte=since
+        )
 
 
 class Profile(models.Model):

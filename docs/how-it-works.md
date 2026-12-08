@@ -212,6 +212,10 @@ empty (the field defaults to `{}`), so an idle visitor's next message begins fre
 - Tools can't call private network addresses (`whileisleep/outbound.py`); set
   `OUTBOUND_ALLOW_PRIVATE_NETWORKS` only if yours live there.
 - LLM keys and tool headers are encrypted at rest with `ENCRYPTION_KEYS`.
+- Dashboard logins are an httpOnly, SameSite=Lax cookie on `/api/` (`apps/accounts/sessions.py`), so page
+  scripts can't read them. A request that changes something is accepted on the cookie only when its
+  Origin (or Referer) is `SITE_URL`. The database keeps only each token's SHA-256, and a login lasts
+  `DASHBOARD_SESSION_DAYS` (90). `Authorization: Bearer` still works for scripts and tests.
 - Rate limits read the client address only from proxies you declare (`TRUSTED_PROXY_COUNT`).
 - With reCAPTCHA keys set, log-in and sign-up need Google's checkbox (`apps/accounts/captcha.py`). While Google can't
   be reached nobody gets in, and after five calls without an answer no request waits for it.
@@ -270,5 +274,4 @@ builds the production images.
 - Emails about new conversations.
 - Exact answers: human-approved snippets sent verbatim when a question matches.
 - The inbox showing each reply's Turn (rule, passages, tools, tokens, cost) and the attributes panel.
-- Dashboard sessions in httpOnly cookies, and login tokens hashed in the database.
 - Tool result shaping (keep only named fields).

@@ -11,7 +11,7 @@ import { PricingPlans } from "@/components/landing/pricing-plans";
 import { FlickeringGrid } from "@/components/magicui/flickering-grid";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { Logo, ThemeToggle } from "@/components/ui";
-import { getToken } from "@/lib/api";
+import { isSignedIn } from "@/lib/api";
 
 const FEATURES = [
   { icon: Bot, title: "Answers from your data", text: "Help articles, your own APIs and plain-language playbooks. It looks things up instead of guessing." },
@@ -26,8 +26,8 @@ const cta = "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm fon
 
 /** `footer` is rendered on the server. */
 export function Home({ footer }: { footer: React.ReactNode }) {
-  // The token lives in localStorage: the server renders signed out, the client reads it after hydration.
-  const signedIn = useSyncExternalStore(noSubscribe, () => Boolean(getToken()), () => false);
+  // The hint lives in localStorage: the server renders signed out, the client reads it after hydration.
+  const signedIn = useSyncExternalStore(noSubscribe, isSignedIn, () => false);
   const [handoff, setHandoff] = useState(false);
 
   return (

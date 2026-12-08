@@ -124,6 +124,15 @@ HISTORY_BUDGET_CHARS = 6000
 HISTORY_MESSAGE_CHARS = 1500
 HISTORY_MIN_MESSAGES = 4
 
+# Working memory the AI carries across the turns of one conversation (apps.agent.memory):
+# the tool results it has already gathered, the playbook it loaded, and its own note on
+# where things stand. Kept on the Conversation and fed back into the next prompt. The tool
+# results are bounded to AGENT_MEMORY_BUDGET_CHARS in all (oldest dropped first), each cut at
+# AGENT_MEMORY_RESULT_CHARS; the running note at AGENT_MEMORY_SUMMARY_CHARS.
+AGENT_MEMORY_BUDGET_CHARS = 4000
+AGENT_MEMORY_RESULT_CHARS = 600
+AGENT_MEMORY_SUMMARY_CHARS = 500
+
 # Knowledge base search (apps.knowledge.search). SEARCH_LANGUAGE is a Postgres text search
 # configuration: it decides word stemming ("refunds" finds "refund"). Use "simple" for a
 # help center in a language Postgres has no configuration for, then run

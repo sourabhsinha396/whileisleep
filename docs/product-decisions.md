@@ -4,7 +4,16 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
-## 2026-11-25: The dashboard alerts you when someone needs a person
+## 2026-12-08: The AI agent remembers a conversation across its turns
+
+**Decision.** Within one conversation the AI carries what it has already learned to the visitor's
+next message: the tool results it gathered, the playbook it loaded, and a short note on where things
+stand. So a multi-step task (look up the order, ask the visitor why, then act) no longer restarts
+from scratch each message, re-calling tools or re-asking what it already knows. A quiet gap still
+starts a new conversation, which begins fresh.
+
+**Why.** This is how a capable support agent (Fin, Crisp, Decagon) feels: it keeps the thread of a
+task instead of treating every message as a cold start.
 
 **Decision.** With the website open on a laptop, a chat that needs a person makes a sound and can show a desktop notification.
 The sound, its volume and some other settings are chosen in the organization's settings.

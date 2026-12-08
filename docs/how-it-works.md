@@ -151,9 +151,30 @@ claims become verified attributes.
   AI replies are limited by the workspace (per visitor, and in all) and, optionally, by the organization. Counters live in Django's cache, which is Redis whenever
   `REDIS_URL` is set (Docker Compose sets it, in development and production).
 - What the AI sees: recent messages up to `HISTORY_BUDGET_CHARS`, an "About this conversation" block
-  built from stored data (name, attributes, current page, tags), and up to `KNOWLEDGE_BUDGET_CHARS` of
-  help center text per search.
+  built from stored data (name, attributes, current page, tags), a "Working memory" block (below), and
+  up to `KNOWLEDGE_BUDGET_CHARS` of help center text per search.
 - A visitor writing after `CONVERSATION_IDLE_HOURS` (24) of quiet starts a new conversation.
+
+### Working memory across turns (`backend/apps/agent/memory.py`)
+
+Every visitor message is answered by a fresh reply job that rebuilds the whole prompt, so a
+multi-step task (look up the order, ask the visitor why, then act on it) used to forget between
+messages what it had already learned and would re-call tools or re-ask the visitor. Each
+conversation now keeps a small working memory on `Conversation.agent_memory` and feeds it back in:
+
+- **tool results** it has already gathered this conversation, so it needn't re-call a tool (a
+  repeated call replaces its older result);
+- **the active playbook** — the one `read_playbook` loaded — so its full instructions stay in force
+  across turns until the conversation moves on;
+- **a running note** the model writes to itself (`state_note` on `reply_to_visitor`) on what's
+  established and what's still open; the visitor never sees it.
+
+It is a flat JSON blob, not a new store. The tool results are bounded to `AGENT_MEMORY_BUDGET_CHARS`
+in all (oldest dropped first), each cut at `AGENT_MEMORY_RESULT_CHARS`, and the note at
+`AGENT_MEMORY_SUMMARY_CHARS`. It is injected as its own "Working memory" block, after the cached
+shared prefix and the per-conversation facts, marked as reference rather than fresh tool calls, and
+kept out of the cached-prefix length because it changes every message. A new conversation starts
+empty (the field defaults to `{}`), so an idle visitor's next message begins fresh for free.
 
 ## Security
 

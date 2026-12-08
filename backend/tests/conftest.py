@@ -55,6 +55,13 @@ def no_real_http(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_free_chats(settings):
+    """backend/.env may hold our OpenRouter key; an organization without a key of its own then
+    gets free chats (apps.agent.free). Tests turn them on themselves."""
+    settings.FREE_AI_KEY = ""
+
+
+@pytest.fixture(autouse=True)
 def no_embeddings(request, monkeypatch):
     """Saving an article queues the embedding of its passages, and that job runs inside the
     test. Unless a test asks for `fake_embeddings` (or tests the client itself, marked

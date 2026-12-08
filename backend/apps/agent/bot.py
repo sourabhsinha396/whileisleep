@@ -31,8 +31,9 @@ from apps.conversations.services import add_message, request_human
 from apps.knowledge import embedding
 from apps.knowledge.models import Article
 from apps.knowledge.search import everything, passages, search
+from apps.workspaces.models import LlmChoice
 
-from . import a2ui, cards, choices, confirm, forms, http_tools, mcp_tools, memory, queries, vision
+from . import a2ui, cards, choices, confirm, forms, free, http_tools, mcp_tools, memory, queries, vision
 from .llm import Chain
 from .models import Playbook, Rule, Tool, Turn
 from .providers import ProviderError, parse_arguments
@@ -212,10 +213,12 @@ def reply(
         recorder.finish(Turn.Stage.SUPERSEDED, rule=rule)
         return None
     result, stage, error = None, Turn.Stage.AI, ""
-    if conversation.workspace.organization.llm_ready:
+    # The organization's own models, or ours for one of its free chats.
+    chosen = free.models_for(conversation)
+    if chosen:
         try:
             confirmed = confirm.claim(conversation, trigger)
-            result = run_agent(conversation, history, instruction, recorder, confirmed)
+            result = run_agent(conversation, history, instruction, recorder, confirmed, chosen)
         except ProviderError as failure:
             if retry_transient and failure.transient and not any(step["type"] == "tool" for step in recorder.steps):
                 raise
@@ -543,10 +546,13 @@ def run_agent(
     instruction: str = "",
     recorder: Recorder | None = None,
     confirmed: dict | None = None,
+    chosen: list[LlmChoice] | None = None,
 ) -> dict | None:
     """`confirmed` is a call the visitor just answered (apps.agent.confirm): after Yes it runs
-    here, before the model is asked, and the model is told the outcome."""
+    here, before the model is asked, and the model is told the outcome. `chosen` are the
+    models to ask (apps.agent.free); by default the organization's."""
     workspace = conversation.workspace
+    chosen = workspace.organization.llm_choices if chosen is None else chosen
     recorder = recorder or Recorder(conversation)
     tools = {t.name: t for t in mcp_tools.usable(workspace)}
     trace: list[str] = []
@@ -558,7 +564,7 @@ def run_agent(
         instruction = "\n\n".join(filter(None, [answer, instruction]))
     playbooks = list(Playbook.objects.filter(workspace=workspace, enabled=True))
     definitions = tool_definitions(list(tools.values()), with_playbooks=bool(playbooks))
-    chain = Chain(workspace.organization.llm_choices)
+    chain = Chain(chosen)
     # A small help center is read whole; a bigger one is searched for this message.
     library = everything(workspace, settings.KNOWLEDGE_WHOLE_CHARS)
     if library:
@@ -591,7 +597,7 @@ def run_agent(
             # Perhaps the model doesn't take pictures: better an answer that hasn't seen one than none.
             tell_team_about_pictures(conversation, error, recorder)
             messages = vision.hide(messages)
-            chain = Chain(workspace.organization.llm_choices)
+            chain = Chain(chosen)
             failed = 0
             completion = chain.complete(messages, definitions)
         if len(chain.failures) > failed:

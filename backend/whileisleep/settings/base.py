@@ -244,6 +244,15 @@ BILLING_ENABLED = PAYMENT_PROVIDER == "dodo" and not BILLING_MISSING
 # How long the AI answers before an organization has to pay.
 TRIAL_DAYS = 14
 
+# Free AI chats: until an organization adds its own provider key, its first chats are answered
+# by this model on our OpenRouter key, so the AI can be seen working before any setup. No key
+# here (a server of your own): no free chats, the help center answers.
+FREE_AI_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+FREE_AI_MODEL = os.environ.get("FREE_AI_MODEL", "").strip() or "anthropic/claude-haiku-5.5"
+FREE_AI_CHATS = 10
+# A free chat's AI replies, at most: one long chat can't use up much of our key.
+FREE_AI_REPLIES_PER_CHAT = 20
+
 # Integrations (apps.integrations): the plugins this server has, as importable modules. Add your
 # own with EXTRA_PLUGINS, comma-separated; docs/plugins.md shows how to write one.
 PLUGINS = [

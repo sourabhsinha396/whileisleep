@@ -7,6 +7,8 @@ seo_description: Use your own OpenAI, Anthropic, Google Gemini or OpenRouter key
 
 You bring your own AI account. Your provider bills you directly, at its own price. You need to be the organization's owner.
 
+Until you add one, your first 10 chats are answered free by our model, Claude Haiku, so you can see the agent work. Each of them has up to 20 AI replies. After that the agent only matches your help articles by keyword. **AI agent › Behavior** shows how many free chats are left.
+
 ## Add a key
 
 1. Open **Settings › AI model**.

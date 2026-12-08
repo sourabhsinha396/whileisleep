@@ -12,7 +12,7 @@ from ninja import Router
 from ninja.errors import HttpError
 
 from apps.accounts.security import token_auth
-from apps.agent import providers
+from apps.agent import free, providers
 
 from .models import Organization, Provider
 from .schemas import KeyCheckOut, ModelOut, OrganizationOut, OrganizationPatch, ProviderKeyIn
@@ -46,6 +46,7 @@ def organization_out(organization: Organization) -> dict:
         "ai_replies_per_day": organization.ai_replies_per_day,
         **{f: getattr(organization, f) for f in ALERT_FIELDS},
         "llm_ready": organization.llm_ready,
+        "free_chats_left": free.chats_left(organization),
         "workspace_count": organization.workspaces.count(),
     }
 

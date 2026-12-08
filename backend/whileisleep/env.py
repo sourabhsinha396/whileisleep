@@ -66,6 +66,10 @@ class EnvFile(BaseModel):
     # The "I'm not a robot" box at log-in and sign-up (apps/accounts/captcha.py): both, or neither.
     RECAPTCHA_SITE_KEY: str | None = None
     RECAPTCHA_SECRET_KEY: str | None = None
+    # Our OpenRouter key, for the free chats of organizations without a key of their own
+    # (apps.agent.free), answered by FREE_AI_MODEL. Unset: no free chats.
+    OPENROUTER_API_KEY: str | None = Field(None, pattern=r"^sk-or-")
+    FREE_AI_MODEL: str | None = None
     # "Continue with Google" at log-in (apps/accounts/google.py): both, or neither.
     GOOGLE_CLIENT_ID: str | None = None
     GOOGLE_CLIENT_SECRET: str | None = None

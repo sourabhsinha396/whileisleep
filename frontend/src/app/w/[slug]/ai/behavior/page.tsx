@@ -37,7 +37,9 @@ function AgentSettings({ canEdit }: { canEdit: boolean }) {
     <form onSubmit={submit} className="space-y-4 rounded-lg border bg-surface p-6 shadow-sm">
       {!workspace.llm_ready && (
         <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
-          No LLM yet, so the agent only matches help articles by keyword and can&apos;t use tools.{" "}
+          {workspace.free_chats_left > 0
+            ? `Your next ${workspace.free_chats_left === 1 ? "chat is" : `${workspace.free_chats_left} chats are`} answered free by our model, Claude Haiku. After that, the agent only matches help articles by keyword and can't use tools.`
+            : "No LLM yet, so the agent only matches help articles by keyword and can't use tools."}{" "}
           {workspace.is_organization_owner ? (
             <Link className="font-medium underline" href={`/w/${workspace.slug}/settings/ai-model`}>
               Add a provider key and pick a model

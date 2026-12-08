@@ -25,7 +25,8 @@ export function matchingModels(models: LlmModel[], typed: string): LlmModel[] {
   return models.filter((m) => words.every((word) => `${m.name} ${m.id}`.toLowerCase().includes(word)));
 }
 
-type LlmSettings = Pick<Organization, "providers" | "llm_provider" | "llm_model" | "fallback_provider" | "fallback_model">;
+type LlmSettings = Pick<Organization, "providers" | "llm_provider" | "llm_model" | "fallback_provider" | "fallback_model"> &
+  Partial<Pick<Organization, "free_chats_left">>;
 
 export function providerOf(org: Pick<Organization, "providers">, id: ProviderId | ""): LlmProvider | undefined {
   return org.providers.find((p) => p.id === id);
@@ -48,11 +49,15 @@ export function llmStatus(org: LlmSettings): { ok: boolean; text: string } {
   if (mainReady) return { ok: true, text: `Ready: ${mainName}. There is no fallback.` };
 
   const missing = org.llm_model ? `needs your ${main?.name} key` : "isn't picked yet";
+  const left = org.free_chats_left ?? 0;
+  const meanwhile = left
+    ? `Until then our model, Claude Haiku, answers your next ${left === 1 ? "chat" : `${left} chats`} free; after that the agent only matches help articles by keyword.`
+    : "Until then the agent only matches help articles by keyword.";
   if (fallbackReady) return { ok: false, text: `Your model ${missing}, so the fallback, ${fallbackName}, writes every reply.` };
   if (!org.providers.some((p) => p.has_key)) {
-    return { ok: false, text: "Add a key and pick a model. Until then the agent only matches help articles by keyword." };
+    return { ok: false, text: `Add a key and pick a model. ${meanwhile}` };
   }
-  return { ok: false, text: `Your model ${missing}. Until then the agent only matches help articles by keyword.` };
+  return { ok: false, text: `Your model ${missing}. ${meanwhile}` };
 }
 
 /** What stops working when a provider's key is removed. */

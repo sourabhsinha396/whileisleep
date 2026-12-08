@@ -38,6 +38,7 @@ function organization(keys: ProviderId[], rest: Partial<Organization> = {}): Org
     alert_on: "person",
     alert_repeat: 0,
     llm_ready: true,
+    free_chats_left: 0,
     workspace_count: 1,
     ...rest,
   };
@@ -73,6 +74,12 @@ describe("llmStatus", () => {
     expect(llmStatus(organization([])).text).toContain("Add a key and pick a model");
     expect(llmStatus(organization(["anthropic"])).text).toContain("needs your OpenAI key");
     expect(llmStatus(organization(["openai"], { llm_model: "" })).text).toContain("isn't picked yet");
+  });
+
+  it("says how many free chats are left until then", () => {
+    expect(llmStatus(organization([], { free_chats_left: 7 })).text).toContain("answers your next 7 chats free");
+    expect(llmStatus(organization([], { free_chats_left: 1 })).text).toContain("answers your next chat free");
+    expect(llmStatus(organization([], { free_chats_left: 0 })).text).not.toContain("free");
   });
 });
 

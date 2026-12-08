@@ -29,8 +29,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(node: React.ReactNode, role: "owner" | "agent" = "owner") {
-  const workspace = { id: 1, slug: "acme", role, llm_ready: true, ai_enabled: true, ai_instructions: "", ai_replies_per_visitor: 50, ai_replies_per_day: 2000 } as Workspace;
+function show(node: React.ReactNode, role: "owner" | "agent" = "owner", extra: Partial<Workspace> = {}) {
+  const workspace = { id: 1, slug: "acme", role, llm_ready: true, ai_enabled: true, ai_instructions: "", ai_replies_per_visitor: 50, ai_replies_per_day: 2000, ...extra } as Workspace;
   return act(async () =>
     root.render(
       <WorkspaceContext.Provider value={{ me: {} as User, workspace, workspaces: [workspace], reload: async () => {} }}>{node}</WorkspaceContext.Provider>,
@@ -54,6 +54,13 @@ it("workspace owners set the workspace's daily limits", async () => {
   await type(perVisitor, "10");
   await act(async () => host.querySelector("form")!.requestSubmit());
   expect(sent).toMatchObject({ ai_replies_per_visitor: 10, ai_replies_per_day: 2000 });
+});
+
+it("without a model, says how many chats our model still answers free", async () => {
+  await show(<BehaviorPage />, "owner", { llm_ready: false, free_chats_left: 3 });
+  expect(host.textContent).toContain("Your next 3 chats are answered free by our model");
+  await show(<BehaviorPage />, "owner", { llm_ready: false, free_chats_left: 0 });
+  expect(host.textContent).toContain("No LLM yet");
 });
 
 it("agents only see them", async () => {

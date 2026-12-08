@@ -48,6 +48,8 @@ class WorkspaceOut(Schema):
     open_count: int = 0
     # The organization has a model and its provider's key, so the AI agent can use an LLM.
     llm_ready: bool = False
+    # Chats our model still answers for free while there is no model of its own (apps.agent.free).
+    free_chats_left: int = 0
     is_organization_owner: bool = False
     # Whether this server can store images at all.
     uploads_enabled: bool = False
@@ -110,6 +112,7 @@ class OrganizationOut(Schema):
     alert_on: str
     alert_repeat: int
     llm_ready: bool
+    free_chats_left: int
     workspace_count: int
 
 

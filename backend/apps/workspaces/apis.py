@@ -8,6 +8,7 @@ from ninja.errors import HttpError
 
 from apps.accounts.models import photo_url
 from apps.accounts.security import token_auth
+from apps.agent import free
 from apps.billing import services as billing
 from whileisleep import images
 
@@ -27,6 +28,7 @@ def workspace_out(workspace: Workspace, viewer, role: str, open_count: int = 0) 
         "role": role,
         "open_count": open_count,
         "llm_ready": workspace.organization.llm_ready,
+        "free_chats_left": free.chats_left(workspace.organization),
         "is_organization_owner": workspace.organization.owner_id == viewer.id,
         "uploads_enabled": settings.UPLOADS_ENABLED,
         **{f: getattr(workspace.organization, f) for f in ("alert_sound", "alert_volume", "alert_on", "alert_repeat")},

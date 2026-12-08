@@ -101,6 +101,8 @@ class Conversation(models.Model):
     # back into each reply so a multi-step task carries across turns. See apps.agent.memory.
     # A new conversation starts empty, so an idle visitor's next message begins fresh.
     agent_memory = models.JSONField(default=dict, blank=True)
+    # One of the organization's free chats, answered on our key (apps.agent.free).
+    free_ai = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     last_message_at = models.DateTimeField(default=timezone.now)
 

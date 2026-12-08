@@ -153,6 +153,8 @@ export interface Workspace extends AlertSettings {
   open_count: number;
   /** The organization has a model and its provider's key. */
   llm_ready: boolean;
+  /** Chats our model still answers for free until the organization has a model of its own. */
+  free_chats_left: number;
   is_organization_owner: boolean;
   /** The server has somewhere to store images. */
   uploads_enabled: boolean;
@@ -201,6 +203,7 @@ export interface Organization extends AlertSettings {
   /** AI replies a day in all workspaces together. null: no limit. */
   ai_replies_per_day: number | null;
   llm_ready: boolean;
+  free_chats_left: number;
   workspace_count: number;
 }
 

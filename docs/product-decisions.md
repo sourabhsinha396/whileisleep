@@ -4,6 +4,15 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: 10 free AI chats before a customer adds a key
+
+**Decision.** An organization that hasn't added its own AI key gets its first 10 chats answered by Claude
+Haiku on our OpenRouter key. A chat counts from its first AI reply, across all the organization's
+workspaces, and has at most 20 AI replies. After that the help center answers by keyword, as before.
+Customers still bring their own key for everything else: this only lets them see the AI work first.
+Servers without our key (self-hosted) have no free chats. This adds to the
+[14-day trial](#2026-11-24-the-ai-pauses-after-a-14-day-trial); it doesn't replace it.
+
 ## 2026-12-08: Tools that change data ask the visitor first; no procedures, no AI grading
 
 **Decision.** A tool can be marked "Ask the visitor first" (on by default for new POST tools): the AI

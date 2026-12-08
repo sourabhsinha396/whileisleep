@@ -70,9 +70,9 @@ export function Tiles({ origin }: { origin: string }) {
 
 function Tile({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <li>
-      <div className="grid h-60 place-items-center rounded-[20px] bg-muted px-5 ring-1 ring-black/[0.03] dark:ring-white/[0.04]">{children}</div>
-      <h3 className="mt-2.5 px-1 text-[13px] font-medium">{name}</h3>
+    <li className="flex h-72 flex-col rounded-[20px] bg-muted ring-1 ring-black/[0.03] dark:ring-white/[0.04]">
+      <div className="grid flex-1 place-items-center px-5 pt-5">{children}</div>
+      <h3 className="px-5 pt-3 pb-4 text-sm font-medium">{name}</h3>
     </li>
   );
 }

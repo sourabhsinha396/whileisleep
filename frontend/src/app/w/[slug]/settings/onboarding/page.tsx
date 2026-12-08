@@ -40,8 +40,8 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <PageHeader title="Onboarding" docs="onboarding" description="A few steps to get your chat answering. They tick themselves as you go." />
-      <div className="mx-auto max-w-2xl space-y-3 p-8">
+      <PageHeader title="Onboarding" docs="onboarding" description="A few steps to a chat that answers. They tick themselves as you go." />
+      <div className="mx-auto max-w-2xl space-y-3 px-8 py-10">
         {workspace.role !== "owner" ? (
           <Notice tone="primary">The workspace&apos;s owners set it up, so this list is theirs.</Notice>
         ) : steps ? (

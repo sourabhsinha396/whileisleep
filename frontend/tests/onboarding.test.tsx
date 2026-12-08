@@ -42,9 +42,9 @@ describe("the checklist's logic", () => {
   });
 
   it("counts down the free chats on the AI step", () => {
-    expect(stepText({ ...OWNER, free_chats_left: 3 }, "ai")?.why).toContain("next 3 chats for free");
-    expect(stepText({ ...OWNER, free_chats_left: 1 }, "ai")?.why).toContain("next 1 chat for free");
-    expect(stepText({ ...OWNER, free_chats_left: 0 }, "ai")?.why).not.toContain("free");
+    expect(stepText({ ...OWNER, free_chats_left: 3 }, "ai")?.hint).toBe("3 free chats left, then it needs your own key.");
+    expect(stepText({ ...OWNER, free_chats_left: 1 }, "ai")?.hint).toContain("1 free chat left");
+    expect(stepText({ ...OWNER, free_chats_left: 0 }, "ai")?.hint).not.toContain("free");
   });
 
   it("counts only the essential steps, so the list looks short", () => {
@@ -90,7 +90,6 @@ describe("on screen", () => {
 
   const boxes = () => [...box.querySelectorAll<HTMLButtonElement>('[role="checkbox"]')];
   const byLabel = (label: string) => boxes().find((b) => b.getAttribute("aria-label") === label)!;
-  const fold = (label: string) => [...box.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find((b) => b.textContent?.startsWith(label));
 
   describe("the sidebar row", () => {
     it("links to the page with the next essential step", () => {
@@ -109,46 +108,72 @@ describe("on screen", () => {
   describe("the checklist", () => {
     const show = (steps: OnboardingStep[], onTick?: (key: string, done: boolean) => void) =>
       act(() => root.render(<Checklist workspace={OWNER} steps={steps} onTick={onTick} />));
+    const buttons = (text: string) => [...box.querySelectorAll("button")].filter((b) => b.textContent === text);
+    const current = () => box.querySelector('[aria-current="step"]');
 
-    it("shows only the essential steps open, with a way to do each", () => {
-      show(server({ seen: ["knowledge"], ticked: ["alerts"] }));
-      expect(box.textContent).toContain("1 of 4 done");
-      expect(boxes().map((b) => b.getAttribute("aria-label"))).toEqual(["Send a test chat", "Install the chat on your site", "Connect your AI"]);
+    it("opens only the next step, with one line and one button", () => {
+      show(server({ seen: ["knowledge"] }));
+      expect(box.querySelector("h2")?.textContent).toBe("Get Acme answering.");
+      expect(box.textContent).toContain("1 of 4 done.");
+      const bar = box.querySelector('[role="progressbar"]')!;
+      expect([bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")]).toEqual(["1", "4"]);
+      expect(current()?.textContent).toContain("See what your visitors see.");
+      expect(box.querySelectorAll('a[href="/demo?key=ws_1"]')).toHaveLength(1);
+      // The steps after it are a label each, nothing more.
+      expect(box.textContent).not.toContain("One script tag");
+      expect(box.querySelector('a[href="/w/acme/settings/install"]')).toBeNull();
+    });
+
+    it("opens a later step when it is chosen", () => {
+      show(server());
+      act(() => buttons("Install on your site")[0].click());
+      expect(current()?.textContent).toContain("One script tag");
       expect(box.querySelector('a[href="/w/acme/settings/install"]')).not.toBeNull();
-      expect(fold("Optional")?.textContent).toBe("Optional 6");
-      expect(fold("Optional")?.getAttribute("aria-expanded")).toBe("false");
     });
 
-    it("opens the optional and done lists on request", () => {
-      show(server({ seen: ["knowledge"], ticked: ["alerts"] }));
-      act(() => fold("Optional")!.click());
-      expect(boxes()).toHaveLength(3 + 6);
-      act(() => fold("Done")!.click());
-      expect(boxes()).toHaveLength(3 + 6 + 2);
-      expect(byLabel("Add help articles").disabled).toBe(true);
-      expect(box.textContent).toContain("Seen");
-      expect(box.textContent).toContain("Ticked by Asha");
+    it("folds the optional extras away until asked", () => {
+      show(server({ seen: ["look"] }));
+      const fold = box.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+      expect(fold.textContent).toBe("Optional extras6 to explore");
+      expect(boxes()).toHaveLength(0);
+      act(() => fold.click());
+      expect(boxes().map((b) => b.getAttribute("aria-label"))).toEqual(OPTIONAL.map((key) => stepText(OWNER, key)!.label));
+      expect(byLabel("Brand the chat").disabled).toBe(true);
+      expect(byLabel("Brand the chat").getAttribute("aria-checked")).toBe("true");
     });
 
-    it("ticks a step, and unticks one ticked by hand", () => {
+    it("ticks a step by hand, and takes a tick back", () => {
       const onTick = vi.fn();
-      show(server({ ticked: ["alerts"] }), onTick);
-      act(() => byLabel("Send a test chat").click());
+      show(server({ ticked: ["knowledge"] }), onTick);
+      expect(box.textContent).toContain("Ticked by Asha");
+      act(() => buttons("Mark as done")[0].click());
       expect(onTick).toHaveBeenLastCalledWith("chat", true);
-      act(() => fold("Done")!.click());
+      act(() => buttons("Undo")[0].click());
+      expect(onTick).toHaveBeenLastCalledWith("knowledge", false);
+      act(() => box.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
       act(() => byLabel("Turn on alerts").click());
-      expect(onTick).toHaveBeenLastCalledWith("alerts", false);
+      expect(onTick).toHaveBeenLastCalledWith("alerts", true);
+    });
+
+    it("can't take back what we saw", () => {
+      show(server({ seen: ["knowledge"] }), vi.fn());
+      expect(box.textContent).toContain("Seen");
+      expect(buttons("Undo")).toHaveLength(0);
     });
 
     it("is read-only without onTick", () => {
-      show(server());
+      show(server({ ticked: ["knowledge"] }));
+      expect(buttons("Mark as done")).toHaveLength(0);
+      expect(buttons("Undo")).toHaveLength(0);
+      act(() => box.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
       expect(boxes().every((b) => b.disabled)).toBe(true);
     });
 
-    it("says when the essentials are done", () => {
+    it("says when the essentials are done, with the extras open", () => {
       show(server({ seen: ESSENTIAL }));
-      expect(box.textContent).toContain("All set.");
-      expect(box.textContent).toContain("4 of 4 done");
+      expect(box.querySelector("h2")?.textContent).toBe("Acme is ready.");
+      expect(current()).toBeNull();
+      expect(boxes()).toHaveLength(OPTIONAL.length);
     });
   });
 

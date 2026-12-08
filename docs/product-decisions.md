@@ -4,6 +4,13 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: Onboarding speaks in a few words
+
+**Decision.** The onboarding page fits the brand and helps new users without much text: each step is a label, one
+short line and one button, and only the step to do next is open.
+
+**Why.** New users are put off when they have to read paragraphs.
+
 ## 2026-12-08: Onboarding is a few steps; optional ones are folded away
 
 **Decision.** Onboarding has as few steps as possible. Steps the person setting up can handle on their own, such as

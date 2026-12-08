@@ -1,12 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowUpRight, Check, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { Avatar } from "@/components/ui";
 import { api, type Workspace } from "@/lib/api";
-import { ONBOARDING_PAGE, type OnboardingStep, progress, sections, stepText } from "@/lib/onboarding";
+import { known, ONBOARDING_PAGE, type OnboardingStep, progress, sections, stepText } from "@/lib/onboarding";
 import { usePoll } from "@/lib/use-poll";
 
 interface OnboardingState {
@@ -74,136 +74,203 @@ export function OnboardingRow({ workspace, steps, active }: { workspace: Workspa
   );
 }
 
-/** A small pie of how much is done. */
-function Pie({ done, total }: { done: number; total: number }) {
-  const r = 5;
-  const length = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 14 14" className="size-3.5 -rotate-90" aria-hidden>
-      <circle cx="7" cy="7" r={r} fill="none" strokeWidth="4" className="stroke-primary/15" />
-      <circle
-        cx="7"
-        cy="7"
-        r={r}
-        fill="none"
-        strokeWidth="4"
-        strokeDasharray={`${(done / Math.max(total, 1)) * length} ${length}`}
-        className="stroke-primary transition-[stroke-dasharray] duration-500"
-      />
-    </svg>
-  );
-}
+type OnTick = (key: string, done: boolean) => void;
 
-/** A list under a heading that opens and closes, like Detent's Done group. */
-function Fold({ label, count, open: startOpen, divider, children }: { label: string; count: number; open: boolean; divider: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(startOpen);
-  if (count === 0) return null;
+/**
+ * The whole page: a headline with how far along it is, the essential steps as a stepper with only the
+ * current one open, and the optional extras folded into a grid of tiles. People skim this, so each step
+ * is a label, one short line and one button. `onTick` is undefined for people who can't tick steps.
+ */
+export function Checklist({ workspace, steps, onTick }: { workspace: Workspace; steps: OnboardingStep[]; onTick?: OnTick }) {
+  const { done, total, next, finished } = progress(steps);
+  const lists = sections(steps);
+  const essential = known(steps).filter((step) => !step.optional);
+  const [chosen, setChosen] = useState<string>();
+  // The step someone opened, while it is still to do; otherwise the next one.
+  const open = essential.find((step) => step.key === chosen && !step.done) ?? next;
   return (
-    <div className={clsx("px-1.5 pb-1.5", divider && "border-t pt-1.5")}>
-      <button
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-muted"
-      >
-        <span className="flex-1">
-          {label} <span className="tabular-nums">{count}</span>
-        </span>
-        <ChevronDown size={14} className={clsx("transition-transform", open && "rotate-180")} />
-      </button>
-      {open && <ul>{children}</ul>}
+    <div className="space-y-8">
+      <header>
+        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{finished ? `${workspace.name} is ready.` : `Get ${workspace.name} answering.`}</h2>
+        <p className="text-2xl font-semibold tracking-tight text-muted-foreground sm:text-3xl">
+          {finished ? "Everything else is optional." : `${done} of ${total} done.`}
+        </p>
+        <div role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="mt-5 flex gap-1.5">
+          {essential.map((step) => (
+            <span key={step.key} className={clsx("h-1.5 flex-1 rounded-full transition-colors duration-500", step.done ? "bg-primary" : "bg-primary/15")} />
+          ))}
+        </div>
+      </header>
+
+      <ol className="rounded-2xl bg-surface p-2 shadow-[var(--elev-raised)]">
+        {essential.map((step, i) => (
+          <Step
+            key={step.key}
+            workspace={workspace}
+            step={step}
+            number={i + 1}
+            open={step === open}
+            last={i === essential.length - 1}
+            onOpen={() => setChosen(step.key)}
+            onTick={onTick}
+          />
+        ))}
+      </ol>
+
+      <Extras key={String(finished)} workspace={workspace} steps={known(steps).filter((step) => step.optional)} left={lists.optional.length} startOpen={finished} onTick={onTick} />
     </div>
   );
 }
 
-/**
- * The whole checklist: the few essential steps, then optional ones and finished ones, each folded
- * away. `onTick` is undefined for people who can't tick steps.
- */
-export function Checklist({ workspace, steps, onTick }: { workspace: Workspace; steps: OnboardingStep[]; onTick?: (key: string, done: boolean) => void }) {
-  const { done, total, finished } = progress(steps);
-  const lists = sections(steps);
-  const row = (step: OnboardingStep) => <Row key={step.key} workspace={workspace} step={step} onTick={onTick} />;
+function Step({
+  workspace,
+  step,
+  number,
+  open,
+  last,
+  onOpen,
+  onTick,
+}: {
+  workspace: Workspace;
+  step: OnboardingStep;
+  number: number;
+  open: boolean;
+  last: boolean;
+  onOpen: () => void;
+  onTick?: OnTick;
+}) {
+  const text = stepText(workspace, step.key)!;
   return (
-    <section aria-label="Onboarding checklist" className="rounded-2xl border bg-muted/60 p-1.5 shadow-sm">
-      <header className="px-3.5 pt-2 pb-2.5">
-        <h2 className="text-sm font-semibold">Set up {workspace.name}</h2>
-        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Pie done={done} total={total} />
-          <span role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-            {done} of {total} done
-          </span>
-        </p>
-      </header>
-      <div className="rounded-xl border bg-surface">
-        {finished ? (
-          <p className="px-4 pt-4 pb-3 text-sm">
-            <span className="font-semibold">All set.</span>{" "}
-            <span className="text-muted-foreground">The rest is optional, and this list stays here in Settings.</span>
-          </p>
+    <li className={clsx("relative rounded-xl px-3 py-3 transition-colors", open && "bg-muted/70")} aria-current={open ? "step" : undefined}>
+      {/* The line joining the numbers. */}
+      {!last && <span aria-hidden className="absolute top-11 bottom-[-0.75rem] left-[1.6rem] w-px bg-border" />}
+      <div className="flex items-center gap-3">
+        <span
+          className={clsx(
+            "relative grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors",
+            step.done ? "bg-primary text-primary-foreground" : open ? "bg-surface text-primary-text ring-2 ring-primary" : "bg-surface text-muted-foreground ring-1 ring-border",
+          )}
+        >
+          {step.done ? <Check size={14} strokeWidth={3} aria-label="Done" /> : number}
+        </span>
+        {step.done || open ? (
+          <span className={clsx("flex-1 text-sm font-medium", step.done && "text-muted-foreground")}>{text.label}</span>
         ) : (
-          <ul className="px-1.5 py-1.5">{lists.essential.map(row)}</ul>
+          <button onClick={onOpen} className="flex-1 text-left text-sm font-medium hover:text-primary-text">
+            {text.label}
+          </button>
         )}
-        <Fold label="Optional" count={lists.optional.length} open={false} divider>
-          {lists.optional.map(row)}
-        </Fold>
-        <Fold label="Done" count={lists.done.length} open={false} divider>
-          {lists.done.map(row)}
-        </Fold>
+        {step.done && <DoneBy step={step} onTick={onTick} />}
       </div>
+      {open && !step.done && (
+        <div className="mt-1 pl-10">
+          <p className="text-sm text-muted-foreground">{text.hint}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {text.href && (
+              <Link
+                href={text.href}
+                target={text.newTab ? "_blank" : undefined}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                {text.action}
+                {text.newTab ? <ArrowUpRight size={15} /> : <ArrowRight size={15} />}
+              </Link>
+            )}
+            {onTick && (
+              <button onClick={() => onTick(step.key, true)} className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface hover:text-foreground">
+                Mark as done
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** How a finished step got done: we saw it, or someone ticked it, which they can take back. */
+function DoneBy({ step, onTick }: { step: OnboardingStep; onTick?: OnTick }) {
+  if (step.detected) return <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">Seen</span>;
+  return (
+    <span className="flex items-center gap-2">
+      {onTick && (
+        <button onClick={() => onTick(step.key, false)} className="rounded-full px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+          Undo
+        </button>
+      )}
+      {step.marked_by && (
+        <span title={`Ticked by ${step.marked_by.name}`}>
+          <Avatar name={step.marked_by.name} src={step.marked_by.photo_url} size={20} />
+          <span className="sr-only">Ticked by {step.marked_by.name}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The optional steps: folded away until someone wants them, then a grid of small tiles. */
+function Extras({ workspace, steps, left, startOpen, onTick }: { workspace: Workspace; steps: OnboardingStep[]; left: number; startOpen: boolean; onTick?: OnTick }) {
+  const [open, setOpen] = useState(startOpen);
+  if (steps.length === 0) return null;
+  return (
+    <section>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-lg py-1 text-left text-sm">
+        <span className="font-medium">Optional extras</span>
+        <span className="text-muted-foreground">{left > 0 ? `${left} to explore` : "all done"}</span>
+        <ChevronDown size={15} className={clsx("ml-auto text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {steps.map((step) => (
+            <Tile key={step.key} workspace={workspace} step={step} onTick={onTick} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-function Row({ workspace, step, onTick }: { workspace: Workspace; step: OnboardingStep; onTick?: (key: string, done: boolean) => void }) {
+function Tile({ workspace, step, onTick }: { workspace: Workspace; step: OnboardingStep; onTick?: OnTick }) {
   const text = stepText(workspace, step.key)!;
-  // A step we saw for ourselves stays ticked.
+  const Icon = text.icon;
+  const body = (
+    <>
+      <span className={clsx("grid size-8 shrink-0 place-items-center rounded-lg", step.done ? "bg-success-soft text-success" : "bg-muted text-foreground")}>
+        <Icon size={16} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={clsx("block truncate text-sm font-medium", step.done && "text-muted-foreground")}>{text.label}</span>
+        <span className="block truncate text-xs text-muted-foreground">{text.hint}</span>
+      </span>
+    </>
+  );
+  // A step we saw stays ticked, and one without a page is ticked here.
   const canToggle = onTick && !step.detected;
   return (
-    <li className="flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/60">
+    <li className="flex items-center gap-2 rounded-xl bg-surface p-2.5 shadow-[var(--elev-raised)] transition-shadow hover:shadow-[var(--elev-float)]">
+      {text.href ? (
+        <Link href={text.href} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg">
+          {body}
+        </Link>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-3">{body}</span>
+      )}
       <button
         role="checkbox"
         aria-checked={step.done}
         aria-label={text.label}
         disabled={!canToggle}
-        title={step.detected ? "We saw this in your workspace" : undefined}
+        title={step.detected ? "We saw this in your workspace" : step.done ? "Undo" : "Mark as done"}
         onClick={() => onTick?.(step.key, !step.done)}
         className={clsx(
-          "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[5px] border transition-colors",
-          step.done ? "border-foreground bg-foreground text-background" : "border-muted-foreground/40 bg-surface enabled:hover:border-primary",
+          "grid size-5 shrink-0 place-items-center rounded-full border transition-colors",
+          step.done ? "border-success bg-success text-white" : "border-muted-foreground/30 enabled:hover:border-primary",
           !canToggle && "cursor-default",
+          !canToggle && !step.done && "opacity-0",
         )}
       >
-        {step.done && <Check size={11} strokeWidth={3} />}
+        {step.done && <Check size={12} strokeWidth={3} />}
       </button>
-      <div className="min-w-0 flex-1">
-        <p className={clsx("text-sm", step.done && "text-muted-foreground line-through decoration-muted-foreground/60")}>{text.label}</p>
-        {!step.done && <p className="mt-0.5 text-xs text-muted-foreground">{text.why}</p>}
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        {!step.done && text.href && (
-          <Link
-            href={text.href}
-            target={text.newTab ? "_blank" : undefined}
-            className="flex items-center gap-1 rounded-md border bg-surface px-2 py-1 text-xs font-medium shadow-xs hover:border-primary/40"
-          >
-            {text.action}
-            {text.newTab ? <ArrowUpRight size={12} /> : <ChevronRight size={12} />}
-          </Link>
-        )}
-        {step.done && <Who step={step} />}
-      </div>
     </li>
-  );
-}
-
-/** Why a finished step is done: we saw it, or someone ticked it. */
-function Who({ step }: { step: OnboardingStep }) {
-  if (step.detected) return <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">Seen</span>;
-  if (!step.marked_by) return <span className="text-[11px] text-muted-foreground">Ticked</span>;
-  return (
-    <span title={`Ticked by ${step.marked_by.name}`}>
-      <Avatar name={step.marked_by.name} src={step.marked_by.photo_url} size={20} />
-      <span className="sr-only">Ticked by {step.marked_by.name}</span>
-    </span>
   );
 }

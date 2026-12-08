@@ -1,3 +1,4 @@
+import { Bell, BookOpen, CodeXml, Cpu, HardDrive, Hash, type LucideIcon, MessageCircle, Palette, Plug, SlidersHorizontal, Users } from "lucide-react";
 import type { Workspace } from "@/lib/api";
 
 /** A step of the onboarding checklist, as the server sends it. */
@@ -14,13 +15,14 @@ export interface OnboardingStep {
   marked_by: { name: string; photo_url: string } | null;
 }
 
-/** The words and link of a step. */
+/** The words, icon and link of a step. Kept to a few words: people skim a checklist, they don't read it. */
 export interface StepText {
   label: string;
-  /** What it gives you, and for a manual step how to do it. */
-  why: string;
+  /** One short line under the label. */
+  hint: string;
+  icon: LucideIcon;
   href?: string;
-  /** The link's words. */
+  /** The button's words. */
   action?: string;
   /** Opens beside the dashboard instead of replacing it. */
   newTab?: boolean;
@@ -33,74 +35,23 @@ export function stepText(workspace: Pick<Workspace, "slug" | "public_key"> & Par
   const free = workspace.free_chats_left ?? 0;
   const page = (href: string) => `/w/${workspace.slug}/${href}`;
   const texts: Record<string, StepText> = {
-    install: {
-      label: "Install the chat on your site",
-      why: "Paste one script tag before </body>. This ticks itself once the chat loads on your site.",
-      href: page("settings/install"),
-      action: "Get the snippet",
-    },
-    look: {
-      label: "Make the chat look like yours",
-      why: "Add your logo, pick a color and write the greeting visitors see first.",
-      href: page("settings/appearance"),
-      action: "Appearance",
-    },
-    chat: {
-      label: "Send a test chat",
-      why: "See what a visitor sees, then answer it from your inbox.",
-      href: `/demo?key=${workspace.public_key}`,
-      action: "Open test page",
-      newTab: true,
-    },
+    knowledge: { label: "Add help articles", hint: "The AI answers from them.", icon: BookOpen, href: page("knowledge"), action: "Add articles" },
+    chat: { label: "Send a test chat", hint: "See what your visitors see.", icon: MessageCircle, href: `/demo?key=${workspace.public_key}`, action: "Open test page", newTab: true },
+    install: { label: "Install on your site", hint: "One script tag. Ticks itself once it's live.", icon: CodeXml, href: page("settings/install"), action: "Get the snippet" },
     ai: {
       label: "Connect your AI",
-      why:
-        free > 0
-          ? `Our AI answers your next ${free} ${free === 1 ? "chat" : "chats"} for free. Add your own provider's key and pick a model to keep it answering.`
-          : "Add your AI provider's key and pick a model, so the agent writes the answers.",
+      hint: free > 0 ? `${free} free ${free === 1 ? "chat" : "chats"} left, then it needs your own key.` : "Add a provider key and pick a model.",
+      icon: Cpu,
       href: page("settings/ai-model"),
-      action: "AI model",
+      action: "Add your key",
     },
-    knowledge: {
-      label: "Add help articles",
-      why: "The AI answers from them. Import them from your website, or write a few.",
-      href: page("knowledge"),
-      action: "Knowledge base",
-    },
-    instructions: {
-      label: "Tell the AI about your business",
-      why: "A few lines on what you sell, how you talk and what it should never promise.",
-      href: page("ai/behavior"),
-      action: "Behavior",
-    },
-    tools: {
-      label: "Let the AI look things up",
-      why: "Connect order status, stock or bookings, so it answers with facts instead of handing off.",
-      href: page("ai/tools"),
-      action: "Tools",
-    },
-    storage: {
-      label: "Connect storage",
-      why: "Add images to articles and files to chats, kept in your own R2 or S3 bucket.",
-      href: page("settings/storage"),
-      action: "Storage",
-    },
-    team: {
-      label: "Invite a teammate",
-      why: "Share the inbox, so chats the AI hands off are answered while you're away.",
-      href: page("settings/team"),
-      action: "Team",
-    },
-    alerts: {
-      label: "Turn on alerts",
-      why: "In the account menu at the bottom of the sidebar, switch on alerts in each browser you answer from. We can't see your browser, so tick this yourself.",
-    },
-    slack: {
-      label: "Get chats in Slack",
-      why: "Read and answer chats from Slack, without the dashboard open.",
-      href: page("integrations/slack"),
-      action: "Slack",
-    },
+    look: { label: "Brand the chat", hint: "Logo, color, greeting", icon: Palette, href: page("settings/appearance") },
+    instructions: { label: "Brief the AI", hint: "Tone, and what to avoid", icon: SlidersHorizontal, href: page("ai/behavior") },
+    tools: { label: "Connect tools", hint: "Orders, stock, bookings", icon: Plug, href: page("ai/tools") },
+    team: { label: "Invite a teammate", hint: "Share the inbox", icon: Users, href: page("settings/team") },
+    alerts: { label: "Turn on alerts", hint: "In your account menu", icon: Bell },
+    slack: { label: "Chats in Slack", hint: "Reply from Slack", icon: Hash, href: page("integrations/slack") },
+    storage: { label: "Connect storage", hint: "Images in articles", icon: HardDrive, href: page("settings/storage") },
   };
   return texts[key];
 }

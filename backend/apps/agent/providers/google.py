@@ -70,7 +70,10 @@ def _contents(messages: list[dict]) -> list[dict]:
             known.update(p["functionCall"]["id"] for p in parts if base.as_dict(p.get("functionCall")).get("id"))
             contents.append({"role": "model", "parts": parts})
         else:
-            contents.append({"role": "user", "parts": [{"text": message["content"]}]})
+            shown = [
+                {"inlineData": {"mimeType": i["media_type"], "data": i["data"]}} for i in message.get("images", [])
+            ]
+            contents.append({"role": "user", "parts": [*shown, {"text": message["content"]}]})
     return contents
 
 

@@ -9,8 +9,9 @@ The technical reference: integration, security and internals. For what the produ
   bold, italic, links and lists, stored as Markdown (`frontend/src/lib/chat-text.ts`). What a visitor types is shown as typed.
 - **Files in chats**: pictures (checked and saved again), PDF, text, CSV, Word and Excel, up to 10 MB and five to a
   message, from both sides. Only with your own storage connected. A file's address is random but public, so anyone who
-  has the link can open it. Documents open as downloads. One that is never sent is deleted after a day. The AI is told
-  a file's name and that it can't open it.
+  has the link can open it. Documents open as downloads. One that is never sent is deleted after a day. The AI sees
+  a visitor's newest four pictures (`backend/apps/agent/vision.py`); of any other file it is told the name and that
+  it can't open it. A model that refuses pictures answers without them, and the team gets an internal note.
 - **Widget appearance**: color, logo, header pattern, and light, dark or the visitor's own mode. The header shows
   the logo and up to three teammates who have a photo, owners first.
 - **Visitors**: who's on your site now, and what page they're on; message them first.

@@ -1,5 +1,6 @@
 """Files in chats: they go to the customer's own bucket, and only their sender can send them."""
 
+import base64
 import io
 import re
 from datetime import timedelta
@@ -9,12 +10,14 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from PIL import Image
 
-from apps.agent import bot
+from apps.agent import bot, vision
+from apps.agent.models import Turn
+from apps.agent.providers import ProviderError
 from apps.conversations import attachments, tasks
 from apps.conversations.models import Attachment, Message
 from apps.realtime import bus
 
-from .conftest import Api
+from .conftest import Api, final
 from .factories import AuthTokenFactory, ConversationFactory, MembershipFactory, MessageFactory, WorkspaceFactory
 from .test_images import picture
 from .test_widget import start
@@ -218,6 +221,75 @@ def test_the_ai_knows_a_file_was_sent_but_not_what_is_in_it(sent):
     [turn] = bot.chat_history(sent.conversation)
     assert turn["content"] == "[Attached: invoice.pdf]\n\nWhy so much?"
     assert attachments.without_notes(turn["content"]) == "Why so much?"
+
+
+@pytest.fixture
+def screenshot(visitor, workspace, connected):
+    """A visitor's message with a picture, in a workspace whose model is set up."""
+    file = visitor.upload(widget_path(workspace), picture(size=(3000, 1500), name="error.png")).json()
+    response = visitor.post(widget_path(workspace, "messages"), {"body": "What is this?", "attachments": [file["id"]]})
+    organization = workspace.organization
+    organization.provider_keys, organization.llm_model = {"openrouter": "sk-or-test-key-1234"}, "test/model"
+    organization.save()
+    # Nothing answered it (see `visitor`), and that was recorded; the tests answer it themselves.
+    Turn.objects.all().delete()
+    return Message.objects.get(pk=response.json()["messages"][0]["id"])
+
+
+def test_the_ai_is_shown_a_visitors_picture(screenshot, llm):
+    fake = llm(final("That is a red rectangle."))
+    assert bot.reply(screenshot.conversation_id).body == "That is a red rectangle."
+    asked = fake.requests[0]["messages"][-1]
+    assert asked["content"] == "What is this?\n\n[Attached: error.png]"
+    [shown] = asked["images"]
+    assert shown["media_type"] == "image/png"
+    # No bigger than a model reads anyway.
+    assert Image.open(io.BytesIO(base64.b64decode(shown["data"]))).size == (1568, 784)
+
+
+def test_only_the_newest_pictures_are_shown(screenshot, monkeypatch):
+    monkeypatch.setattr(vision, "MAX_IMAGES", 2)
+    monkeypatch.setattr(vision, "load", lambda url: {"media_type": "image/png", "data": url})
+    old, new = [{"url": "1"}, {"url": "2"}], [{"url": "3"}]
+    history = [
+        {"role": "user", "content": "a", "images": old},
+        {"role": "assistant", "content": "b"},
+        {"role": "user", "content": "c", "images": new},
+    ]
+    first, _, last = vision.show(history)
+    assert [image["data"] for image in first["images"]] == ["2"]
+    assert [image["data"] for image in last["images"]] == ["3"]
+    # The history itself is left as it was.
+    assert history[0]["images"] == old
+
+
+def test_a_picture_that_cannot_be_fetched_is_left_out(screenshot, llm, connected):
+    connected.public = False
+    fake = llm(final("I can't see it."))
+    bot.reply(screenshot.conversation_id)
+    assert "images" not in fake.requests[0]["messages"][-1]
+
+
+def test_a_document_and_a_teammates_picture_are_not_shown(sent, api, workspace, connected):
+    file = api.upload(team_path(workspace), picture()).json()
+    api.post(f"/conversations/{sent.conversation_id}/messages", {"body": "Like this", "attachments": [file["id"]]})
+    MessageFactory(conversation=sent.conversation, body="Thanks")
+    assert not any("images" in turn for turn in bot.chat_history(sent.conversation))
+
+
+def test_a_model_that_refuses_pictures_answers_without_them(screenshot, llm):
+    fake = llm(ProviderError("No endpoints found that support image input", 404), final("What does it show?"))
+    assert bot.reply(screenshot.conversation_id).body == "What does it show?"
+    assert "images" in fake.requests[0]["messages"][-1]
+    assert "images" not in fake.requests[1]["messages"][-1]
+    note = screenshot.conversation.messages.filter(is_note=True).last()
+    assert "without seeing it" in note.body
+
+
+def test_a_passing_failure_with_a_picture_is_tried_again_as_usual(screenshot, llm):
+    llm(ProviderError("busy", 503))
+    with pytest.raises(ProviderError):
+        bot.reply(screenshot.conversation_id, retry_transient=True)
 
 
 def test_a_file_name_cannot_close_its_note(sent):

@@ -5,7 +5,8 @@ answers. Each client translates it to its provider's own API and back:
 
     {"role": "system", "content": "...", "cached": 1200}
         cached: how many leading characters are the same in every conversation
-    {"role": "user", "content": "..."}
+    {"role": "user", "content": "...", "images": [{"media_type": "image/png", "data": "<base64>"}]}
+        images: pictures the visitor sent, when there are any (apps.agent.vision)
     {"role": "assistant", "content": "...", "tool_calls": [...], "native": ...}
         tool_calls: [{"id", "type", "function": {"name", "arguments"}}]; native: see Completion
     {"role": "tool", "tool_call_id": "...", "name": "...", "content": "..."}
@@ -127,6 +128,11 @@ def split_system(messages: list[dict]) -> tuple[dict, list[dict]]:
     if messages and messages[0]["role"] == "system":
         return messages[0], messages[1:]
     return {}, messages
+
+
+def data_url(image: dict) -> str:
+    """A picture as an address that holds it, which is how OpenAI-style APIs take one."""
+    return f"data:{image['media_type']};base64,{image['data']}"
 
 
 def parse_arguments(raw) -> dict:

@@ -69,6 +69,13 @@ def _messages(messages: list[dict]) -> list[dict]:
                 turns.append({"role": "user", "content": [result]})
         elif message["role"] == "assistant":
             turns.append({"role": "assistant", "content": _assistant(message)})
+        elif message.get("images"):
+            # Pictures first: Claude reads a question better after what it is about.
+            shown = [
+                {"type": "image", "source": {"type": "base64", "media_type": i["media_type"], "data": i["data"]}}
+                for i in message["images"]
+            ]
+            turns.append({"role": "user", "content": [*shown, {"type": "text", "text": message["content"]}]})
         else:
             turns.append({"role": "user", "content": message["content"]})
     return turns

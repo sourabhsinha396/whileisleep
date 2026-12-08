@@ -46,6 +46,10 @@ def _items(messages: list[dict]) -> list[dict]:
             )
         elif message.get("native"):
             items.extend(message["native"])
+        elif message.get("images"):
+            shown = [{"type": "input_image", "image_url": base.data_url(image)} for image in message["images"]]
+            content = [{"type": "input_text", "text": message["content"]}, *shown]
+            items.append({"role": message["role"], "content": content})
         else:
             if message.get("content"):
                 items.append({"role": message["role"], "content": message["content"]})

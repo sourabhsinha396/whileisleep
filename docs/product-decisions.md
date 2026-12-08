@@ -4,6 +4,13 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-08: The AI reads the pictures a visitor sends
+
+**Decision.** The AI looks at screenshots and photos from visitors, as the agents of Intercom and Crisp do.
+Documents stay closed to it. For now the product is the website chat only: no other channels yet.
+
+**Why.** whileisleep has no production users yet, so this is the moment to bring the agent up to theirs.
+
 ## 2026-11-25: People with a password can log in with Google too
 
 **Decision.** An account made with a password can also be logged into with social login.

@@ -261,6 +261,39 @@ def test_checking_a_key_asks_the_provider(http, provider):
         providers.PROVIDERS[provider].check_key("bad")
 
 
+# What each provider is sent for a visitor's message with a picture.
+PICTURE = {"media_type": "image/png", "data": "aGk="}
+WITH_PICTURE = {
+    "openrouter": lambda body: body["messages"][-1]["content"],
+    "openai": lambda body: body["input"][-1]["content"],
+    "anthropic": lambda body: body["messages"][-1]["content"],
+    "google": lambda body: body["contents"][-1]["parts"],
+}
+SENT_AS = {
+    "openrouter": [
+        {"type": "text", "text": "What is this?"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,aGk="}},
+    ],
+    "openai": [
+        {"type": "input_text", "text": "What is this?"},
+        {"type": "input_image", "image_url": "data:image/png;base64,aGk="},
+    ],
+    "anthropic": [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "aGk="}},
+        {"type": "text", "text": "What is this?"},
+    ],
+    "google": [{"inlineData": {"mimeType": "image/png", "data": "aGk="}}, {"text": "What is this?"}],
+}
+
+
+@ALL
+def test_a_visitors_picture_goes_with_their_message(http, provider):
+    fake = http(SAID_HI[provider])
+    asked = [SYSTEM, {"role": "user", "content": "What is this?", "images": [PICTURE]}]
+    providers.complete(provider, "key", "model-x", asked, TOOLS)
+    assert WITH_PICTURE[provider](fake.body) == SENT_AS[provider]
+
+
 # --- The models the picker offers ---
 
 

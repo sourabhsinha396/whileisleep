@@ -68,7 +68,11 @@ def _message(message: dict) -> dict:
     if message.get("native"):
         # Reasoning details included, so the model continues from them.
         return message["native"]
-    return {key: message[key] for key in FIELDS if message.get(key) is not None}
+    sent = {key: message[key] for key in FIELDS if message.get(key) is not None}
+    if message.get("images"):
+        shown = [{"type": "image_url", "image_url": {"url": base.data_url(image)}} for image in message["images"]]
+        sent["content"] = [{"type": "text", "text": message["content"]}, *shown]
+    return sent
 
 
 def complete(

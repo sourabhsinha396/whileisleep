@@ -229,6 +229,8 @@ export interface Message {
   /** Label a host-site button attached (rules match on it). */
   intent: string;
   attachments: ChatFile[];
+  /** A bot reply the visitor rated: 1 helpful, -1 not. */
+  rating?: 1 | -1 | null;
   created_at: string;
 }
 

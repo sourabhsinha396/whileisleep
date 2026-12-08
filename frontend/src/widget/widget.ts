@@ -26,6 +26,8 @@ const ICONS = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="m15 6-6 6 6 6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>',
 };
 
 /** "Acme Store" -> "AS". */
@@ -617,7 +619,43 @@ export class Widget {
         );
       }
     }
+    // The AI's latest answer, while it is the last word, can be rated.
+    if (message.sender === "bot" && message.id && message.id === this.messages.at(-1)?.id) {
+      node.appendChild(this.ratingRow(message as ChatMessage));
+    }
     return row;
+  }
+
+  /** "Did this help?" with thumbs up and down; pressing the chosen one again takes it back. */
+  private ratingRow(message: ChatMessage): HTMLElement {
+    const row = div("rate");
+    const label = document.createElement("span");
+    label.textContent = message.rating ? "Thanks for letting us know" : "Did this help?";
+    row.appendChild(label);
+    for (const [value, name, icon] of [
+      [1, "Helpful", ICONS.up],
+      [-1, "Not helpful", ICONS.down],
+    ] as const) {
+      const press = button("", "", () => this.rate(message, value));
+      press.innerHTML = icon;
+      press.title = name;
+      press.setAttribute("aria-label", name);
+      press.setAttribute("aria-pressed", String(message.rating === value));
+      row.appendChild(press);
+    }
+    return row;
+  }
+
+  private async rate(message: ChatMessage, value: 1 | -1) {
+    const before = message.rating ?? null;
+    message.rating = before === value ? null : value;
+    this.renderBody();
+    try {
+      await this.api.rate(message.id, message.rating);
+    } catch {
+      message.rating = before;
+      this.renderBody();
+    }
   }
 
   /** Whether the visitor or a teammate has written since. The server refuses a choice then too. */

@@ -9,6 +9,7 @@ const BASE = "https://chat.example.com/api/v1/widget/ws_1";
 function fakeServer({ streamStatus = 200, logo = "", actionStatus = 200 } = {}) {
   const calls: { method: string; path: string; headers: Record<string, string> }[] = [];
   const actions: { name: string; surfaceId: string; context: unknown }[] = [];
+  const ratings: { path: string; rating: number | null }[] = [];
   const encoder = new TextEncoder();
   let stream: ReadableStreamDefaultController<Uint8Array> | null = null;
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -27,6 +28,10 @@ function fakeServer({ streamStatus = 200, logo = "", actionStatus = 200 } = {}) 
         return new Response(JSON.stringify({ detail: "Too quick." }), { status: actionStatus });
       }
       if (path === "/typing") return json({ ok: true });
+      if (path.endsWith("/rating")) {
+        ratings.push({ path, rating: JSON.parse(String(init.body)).rating });
+        return json({ ok: true });
+      }
       if (path === "/stream") {
         if (streamStatus !== 200) return new Response("{}", { status: streamStatus });
         return new Response(new ReadableStream({ start: (c) => void (stream = c) }), { status: 200 });
@@ -37,6 +42,7 @@ function fakeServer({ streamStatus = 200, logo = "", actionStatus = 200 } = {}) 
   return {
     calls,
     actions,
+    ratings,
     send(event: string, data: unknown) {
       stream!.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
     },
@@ -108,6 +114,32 @@ describe("the widget on a live stream", () => {
     await settle();
     expect(ui.bubbles()).toContain("It shipped yesterday.");
     expect(ui.activity()).toBeNull();
+  });
+
+  it("asks whether the AI's latest answer helped, while it is the last word", async () => {
+    const server = fakeServer();
+    const ui = await startWidget();
+    const rate = () => ui.root.querySelector(".rate");
+    expect(rate()).toBeNull();
+
+    server.send("message", { conversation_id: 5, message: message(11, "bot", "It shipped yesterday.") });
+    await settle();
+    expect(rate()?.textContent).toBe("Did this help?");
+
+    ui.root.querySelector<HTMLButtonElement>('.rate [aria-label="Not helpful"]')!.click();
+    await settle();
+    expect(server.ratings).toEqual([{ path: "/messages/11/rating", rating: -1 }]);
+    expect(rate()?.textContent).toBe("Thanks for letting us know");
+    expect(ui.root.querySelector('.rate [aria-label="Not helpful"]')!.getAttribute("aria-pressed")).toBe("true");
+
+    // Pressed again, it is taken back.
+    ui.root.querySelector<HTMLButtonElement>('.rate [aria-label="Not helpful"]')!.click();
+    await settle();
+    expect(server.ratings.at(-1)).toEqual({ path: "/messages/11/rating", rating: null });
+
+    server.send("message", { conversation_id: 5, message: message(12, "visitor", "Thanks") });
+    await settle();
+    expect(rate()).toBeNull();
   });
 
   it("shows a teammate typing", async () => {

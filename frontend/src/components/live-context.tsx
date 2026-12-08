@@ -11,6 +11,7 @@ export type InboxEvent =
   | { event: "status"; data: { conversation_id: number; text: string } }
   | { event: "typing"; data: { conversation_id: number; sender: "visitor" | "agent"; name: string } }
   | { event: "presence"; data: { visitor_id: number; online: boolean } }
+  | { event: "rating"; data: { conversation_id: number; message_id: number; rating: 1 | -1 | null } }
   // Connected (again): anything may have changed meanwhile, so reload.
   | { event: "open"; data: null };
 

@@ -133,3 +133,34 @@ def test_restart_starts_a_new_chat_and_keeps_the_old_one():
 def test_restart_needs_a_visitor():
     workspace = WorkspaceFactory()
     assert Api().post(f"/widget/{workspace.public_key}/restart", {}).status_code == 401
+
+
+def test_visitor_rates_an_ai_reply_and_can_take_it_back():
+    workspace = WorkspaceFactory()
+    widget = start(workspace)
+    widget.post(f"/widget/{workspace.public_key}/messages", {"body": "Hi"})
+    reply = Message.objects.get(sender=Message.Sender.BOT)
+    path = f"/widget/{workspace.public_key}/messages/{reply.id}/rating"
+
+    assert widget.post(path, {"rating": -1}).status_code == 200
+    reply.refresh_from_db()
+    assert reply.rating == -1
+    shown = widget.get(f"/widget/{workspace.public_key}/messages").json()["messages"]
+    assert [m["rating"] for m in shown if m["sender"] == "bot"] == [-1]
+
+    widget.post(path, {"rating": None})
+    reply.refresh_from_db()
+    assert reply.rating is None
+
+
+def test_only_ai_replies_in_your_own_chat_can_be_rated():
+    workspace = WorkspaceFactory()
+    widget = start(workspace)
+    widget.post(f"/widget/{workspace.public_key}/messages", {"body": "Hi"})
+    own = Message.objects.get(sender=Message.Sender.VISITOR)
+    someone_elses = MessageFactory(conversation=ConversationFactory(workspace=workspace), sender=Message.Sender.BOT)
+    base = f"/widget/{workspace.public_key}/messages"
+    for message in (own, someone_elses):
+        assert widget.post(f"{base}/{message.id}/rating", {"rating": 1}).status_code == 404
+    bot = Message.objects.get(sender=Message.Sender.BOT, conversation=own.conversation)
+    assert widget.post(f"{base}/{bot.id}/rating", {"rating": 5}).status_code == 422

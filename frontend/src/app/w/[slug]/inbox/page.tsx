@@ -20,6 +20,8 @@ import {
   ShieldCheck,
   StickyNote,
   Tag,
+  ThumbsDown,
+  ThumbsUp,
   UserRound,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -275,6 +277,10 @@ function Conversation({ id, jumpTo, onChange }: { id: number; jumpTo: number | n
         return;
       case "typing":
         if (e.data.conversation_id === id && e.data.sender === "visitor") setVisitorTypingUntil(Date.now() + TYPING_SHOWN_MS);
+        return;
+      case "rating":
+        if (e.data.conversation_id !== id) return;
+        setData((d) => d && { ...d, messages: d.messages.map((m) => (m.id === e.data.message_id ? { ...m, rating: e.data.rating } : m)) });
         return;
     }
   });
@@ -555,6 +561,16 @@ function MessageBubble({ message: m, visitorName, website }: { message: Message;
           {m.sender === "bot" && (
             <Badge tone="success">
               <Bot size={10} /> AI reply
+            </Badge>
+          )}
+          {m.rating === 1 && (
+            <Badge tone="success" title={`${visitorName} found this helpful`}>
+              <ThumbsUp size={10} /> Helpful
+            </Badge>
+          )}
+          {m.rating === -1 && (
+            <Badge tone="danger" title={`${visitorName} said this didn't help`}>
+              <ThumbsDown size={10} /> Didn&apos;t help
             </Badge>
           )}
           {m.is_note && (

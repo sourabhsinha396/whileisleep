@@ -12,6 +12,8 @@ The technical reference: integration, security and internals. For what the produ
   **Spam** (`apps/conversations/blocking.py`): marking a chat as spam moves the visitor's chats to the Spam list, blocks the
   visitor, and blocks their IP address for new visitors for 30 days. Every widget call from a blocked visitor or address
   gets a 403, so the widget doesn't load and no AI reply is spent. "Not spam" undoes it.
+  **Ratings**: the widget asks "Did this help?" under the AI's latest answer while it is the last word; the thumbs go
+  to `Message.rating` (1 or -1) and show on the reply in the inbox, live.
 - **Files in chats**: pictures (checked and saved again), PDF, text, CSV, Word and Excel, up to 10 MB and five to a
   message, from both sides. Only with your own storage connected. A file's address is random but public, so anyone who
   has the link can open it. Documents open as downloads. One that is never sent is deleted after a day. The AI sees

@@ -29,6 +29,7 @@ from .schemas import (
     WidgetConfigOut,
     WidgetMessageIn,
     WidgetMessagesOut,
+    WidgetRatingIn,
     WidgetSessionIn,
     WidgetSessionOut,
 )
@@ -38,6 +39,7 @@ from .services import add_message, current_conversation, is_stale, start_convers
 router = Router(tags=["widget"])
 
 TEAM_FACES = 3
+RATINGS_PER_MINUTE = 20
 # Said to a blocked visitor; the widget doesn't load for them.
 BLOCKED = "This chat isn't available."
 
@@ -168,6 +170,22 @@ def send(request, key: str, payload: WidgetMessageIn):
         "human_requested": conversation.human_requested,
         "messages": [message_out(m) for m in rows.prefetch_related("attachments")],
     }
+
+
+@router.post("/{key}/messages/{message_id}/rating", response=dict)
+def rate(request, key: str, message_id: int, payload: WidgetRatingIn):
+    """The visitor says whether an AI reply helped. The team sees it on the reply."""
+    workspace = get_workspace(key)
+    visitor = get_visitor(request, workspace)
+    if not limits.hit("rating", str(visitor.id), RATINGS_PER_MINUTE, 60):
+        raise HttpError(429, "Please wait a moment.")
+    message = get_object_or_404(
+        Message, pk=message_id, conversation__visitor=visitor, sender=Message.Sender.BOT, is_note=False
+    )
+    message.rating = payload.rating
+    message.save(update_fields=["rating"])
+    events.message_rated(message)
+    return {"ok": True}
 
 
 @router.post("/{key}/attachments", response=AttachmentOut)

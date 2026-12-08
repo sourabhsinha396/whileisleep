@@ -30,6 +30,8 @@ export interface ChatMessage {
   a2ui: A2uiMessage[] | null;
   /** Its form was sent; show it disabled. */
   form_submitted?: boolean;
+  /** A bot reply the visitor rated: 1 helpful, -1 not. */
+  rating?: 1 | -1 | null;
   attachments?: ChatFile[];
   created_at: string;
 }
@@ -159,6 +161,11 @@ export class WidgetApi {
       method: "POST",
       body: JSON.stringify({ body, ...(attachments.length ? { attachments } : {}), ...(intent ? { intent: intent.intent, data: intent.data ?? {} } : {}) }),
     });
+  }
+
+  /** Whether a bot reply helped: 1, -1, or null to take it back. */
+  rate(messageId: number, rating: 1 | -1 | null) {
+    return this.call<{ ok: boolean }>(`/messages/${messageId}/rating`, { method: "POST", body: JSON.stringify({ rating }) });
   }
 
   /** Stores a file the visitor is about to send; `send` with its id attaches it. */

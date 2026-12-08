@@ -45,6 +45,13 @@ def message_added(message: Message) -> None:
     after_commit(send)
 
 
+def message_rated(message: Message) -> None:
+    """The visitor rated a bot reply. Only the team hears about it."""
+    data = {"conversation_id": message.conversation_id, "message_id": message.id, "rating": message.rating}
+    workspace_id = message.conversation.workspace_id
+    after_commit(lambda: bus.publish([bus.workspace_channel(workspace_id)], "rating", data))
+
+
 def conversation_changed(conversation: Conversation) -> None:
     def send():
         from apps.conversations.serializers import conversation_row

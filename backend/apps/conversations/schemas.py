@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from django.conf import settings
 from ninja import Schema
@@ -71,6 +71,8 @@ class MessageOut(Schema):
     is_note: bool
     intent: str = ""
     form_submitted: bool = False
+    # A bot reply the visitor rated: 1 helpful, -1 not.
+    rating: int | None = None
     attachments: list[AttachmentOut] = []
     created_at: datetime
 
@@ -185,6 +187,12 @@ class WidgetMessageIn(WithFiles):
             if len(key) > 40 or len(str(value)) > 300:
                 raise ValueError("intent data keys must be at most 40 characters and values 300")
         return data
+
+
+class WidgetRatingIn(Schema):
+    """1 helpful, -1 not, or null to take a rating back."""
+
+    rating: Literal[1, -1] | None
 
 
 class WidgetActionIn(Schema):

@@ -125,6 +125,14 @@ button { font: inherit; }
 .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--od-muted); animation: od-blink 1.2s infinite; }
 .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
 .activity { font-size: 11.5px; color: var(--od-muted); margin: 4px 4px 0; }
+.rate { display: flex; align-items: center; gap: 2px; margin: 4px 2px 0; font-size: 11.5px; color: var(--od-muted); }
+.rate span { margin: 0 4px 0 2px; }
+.rate button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--od-muted); cursor: pointer; }
+.rate button svg { width: 14px; height: 14px; }
+.rate button:hover { background: var(--od-soft); color: var(--od-ink); }
+.rate button[aria-pressed="true"] { background: var(--od-soft); color: var(--od-ink); }
+.rate button[aria-pressed="true"] svg { fill: currentColor; fill-opacity: .2; }
 @keyframes od-blink { 0%, 80%, 100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-2px); } }
 
 /* Composer */

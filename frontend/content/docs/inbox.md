@@ -36,6 +36,10 @@ Answers you send again and again, like your refund policy or how to reset a pass
 
 In the reply box, type `/` and the first letters of a shortcut. Pick one with the arrow keys and **Enter**, or click it. Its text goes where the `/` was, formatted, and you can change it before you send. Your whole team shares the same saved replies.
 
+## Ratings from visitors
+
+Under the AI's latest answer, the chat asks the visitor **Did this help?** with a thumbs up and a thumbs down. Their answer shows on that reply in the inbox: **Helpful** or **Didn't help**. Read the ones that didn't help: they show what to add to your help center.
+
 ## Find an old chat
 
 Type in the search box above the list. It looks through every message, also your team's notes, and the visitor's name, email and tags. Each result shows the words that matched. Click it to open the chat at that message.

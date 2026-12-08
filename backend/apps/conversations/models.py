@@ -150,6 +150,8 @@ class Message(models.Model):
     # A bot message's choices (apps.agent.choices), or its form (apps.agent.forms spec) plus
     # {"surface_id", "submitted"}, to check the visitor's answers and stop a second submission.
     form = models.JSONField(null=True, blank=True)
+    # The visitor's verdict on a bot reply: 1 helpful, -1 not. Empty until they rate it.
+    rating = models.SmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { ArrowRight, BookOpen, Check, Copy, Globe, Hash, KeyRound, Sparkles, X, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { installPrompt, installTag } from "@/lib/install";
 
 /**
  * What it does, as a wall of small live pieces: each tile plays its part on a loop once it
@@ -204,8 +205,8 @@ function Fallback() {
 
 function Install({ origin }: { origin: string }) {
   const [copied, setCopied] = useState("");
-  const tag = `<script src="${origin}/widget.js" data-workspace="YOUR_KEY" async></script>`;
-  const prompt = `Add the whileisleep chat widget to every page of this site. Put this tag just before </body> in the shared layout, so it loads once on every page, and change nothing else:\n\n${tag}`;
+  const tag = installTag(origin, "YOUR_KEY");
+  const prompt = installPrompt(origin, "YOUR_KEY");
   const copy = (what: string, text: string) => navigator.clipboard.writeText(text).then(() => setCopied(what));
   return (
     <div className="w-full max-w-72 space-y-2">

@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, PageHeader } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace-context";
+import { installPrompt, installTag } from "@/lib/install";
 
 export default function InstallPage() {
   const { workspace } = useWorkspace();
   const [copied, setCopied] = useState<"tag" | "prompt" | null>(null);
   // Workspace pages render only in the browser (the layout waits for the API first).
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const snippet = `<script src="${origin}/widget.js" data-workspace="${workspace.public_key}" async></script>`;
-  // For Cursor, Claude Code, Lovable and the like: the same tag, with where it goes.
-  const prompt = `Add the whileisleep chat widget to every page of this site. Put this tag just before </body> in the shared layout, so it loads once on every page, and change nothing else:\n\n${snippet}`;
+  const snippet = installTag(origin, workspace.public_key);
+  const prompt = installPrompt(origin, workspace.public_key);
   const copy = (what: "tag" | "prompt") => navigator.clipboard.writeText(what === "tag" ? snippet : prompt).then(() => setCopied(what));
 
   return (

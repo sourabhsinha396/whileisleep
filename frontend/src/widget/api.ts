@@ -34,6 +34,8 @@ export interface ChatMessage {
   form_submitted?: boolean;
   /** A bot reply the visitor rated: 1 helpful, -1 not. */
   rating?: 1 | -1 | null;
+  /** The host site wrote it with say(), and the visitor replied. */
+  from_page?: boolean;
   attachments?: ChatFile[];
   created_at: string;
 }
@@ -158,10 +160,16 @@ export class WidgetApi {
     return this.call<{ ok: boolean }>("/typing", { method: "POST" });
   }
 
-  send(body: string, intent?: Intent, attachments: number[] = []) {
+  /** `said`: what the host site said with say() that this replies to; the server keeps it first. */
+  send(body: string, intent?: Intent, attachments: number[] = [], said?: string) {
     return this.call<MessagesResponse>("/messages", {
       method: "POST",
-      body: JSON.stringify({ body, ...(attachments.length ? { attachments } : {}), ...(intent ? { intent: intent.intent, data: intent.data ?? {} } : {}) }),
+      body: JSON.stringify({
+        body,
+        ...(attachments.length ? { attachments } : {}),
+        ...(intent ? { intent: intent.intent, data: intent.data ?? {} } : {}),
+        ...(said ? { said } : {}),
+      }),
     });
   }
 

@@ -89,7 +89,7 @@ def performance(request, workspace_id: int, days: int = 30):
         .exclude(status=Conversation.Status.SPAM)
         .filter(Exists(visitor_messages))
         .annotate(
-            ai=Exists(messages.filter(sender=Message.Sender.BOT)),
+            ai=Exists(messages.filter(sender=Message.Sender.BOT, from_page=False)),
             team=Exists(messages.filter(sender=Message.Sender.AGENT, is_note=False)),
         )
     )
@@ -110,7 +110,7 @@ def performance(request, workspace_id: int, days: int = 30):
         daily.append({"day": day, **{key: row.get(key, 0) for key in counts}})
 
     replies = Message.objects.filter(
-        conversation__workspace=workspace, sender=Message.Sender.BOT, created_at__gte=since
+        conversation__workspace=workspace, sender=Message.Sender.BOT, from_page=False, created_at__gte=since
     ).exclude(conversation__status=Conversation.Status.SPAM)
     ratings = replies.aggregate(helpful=Count("id", filter=Q(rating=1)), not_helpful=Count("id", filter=Q(rating=-1)))
 

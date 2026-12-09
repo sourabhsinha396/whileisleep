@@ -262,6 +262,8 @@ export interface Message {
   attachments: ChatFile[];
   /** A bot reply the visitor rated: 1 helpful, -1 not. */
   rating?: 1 | -1 | null;
+  /** The host site wrote it (window.whileisleep.say) and the visitor replied to it. */
+  from_page?: boolean;
   created_at: string;
 }
 

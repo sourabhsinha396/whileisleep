@@ -9,6 +9,9 @@
  *   open(message?, intent?)   open the chat, optionally with a message typed in, ready to send;
  *                       intent ({ intent: "exam_request", data: {...} }) labels it for rules
  *   close()
+ *   say(text)           say something to the visitor, e.g. as they are about to leave: it pops
+ *                       up beside the closed bubble and is kept only if they reply; the same
+ *                       words show once per browser tab
  *   hide() / show()     remove the bubble from pages where it would be in the way
  *   identify({ name, email, attributes })   say who the signed-in user is (shown to the team)
  *   identify({ token })   prove it: a JWT your server signed with the workspace's identity
@@ -23,6 +26,7 @@ import { Widget } from "./widget";
 export interface WhileisleepApi {
   open(message?: string, intent?: Intent): Promise<void>;
   close(): Promise<void>;
+  say(text: string): Promise<void>;
   hide(): void;
   show(): void;
   identify(details: Identity): Promise<void>;
@@ -50,6 +54,7 @@ function boot(current: HTMLScriptElement | null) {
   window.whileisleep = {
     open: (message, intent) => widget.openWith(message, intent),
     close: () => widget.close(),
+    say: (text) => widget.say(text),
     hide: () => widget.setHidden(true),
     show: () => widget.setHidden(false),
     identify: (details) => widget.identify(details),

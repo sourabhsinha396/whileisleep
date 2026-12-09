@@ -38,6 +38,26 @@ button { font: inherit; }
 .badge { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; border-radius: 11px; background: #ef4444;
   color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; border: 2px solid #fff; }
 
+/* The newest unread message beside the closed launcher. */
+.peek { position: fixed; right: 20px; bottom: 88px; z-index: 2147483646; width: min(300px, calc(100vw - 40px));
+  animation: od-open .24s cubic-bezier(.2,.8,.2,1); transform-origin: bottom right; }
+.peek[hidden] { display: none; }
+.peek-card { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer;
+  padding: 12px 14px; border: 0; border-radius: 14px; background: var(--od-surface); color: var(--od-fg);
+  box-shadow: 0 12px 32px -8px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.06); }
+.peek-card:hover { box-shadow: 0 14px 36px -8px rgba(15,23,42,.34), 0 0 0 1px rgba(15,23,42,.1); }
+.peek-text { min-width: 0; flex: 1; }
+.peek-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.peek-meta { margin-top: 4px; font-size: 12px; color: var(--od-muted); }
+.peek-close { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%; padding: 5px;
+  border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-muted); cursor: pointer;
+  display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+.peek:hover .peek-close, .peek-close:focus-visible { opacity: 1; }
+@media (hover: none) { .peek-close { opacity: 1; } }
+.peek-close svg { width: 12px; height: 12px; }
+.preview .peek { display: none; }
+
 /* Panel */
 .panel { position: fixed; right: 20px; bottom: 86px; width: 380px; height: min(640px, calc(100vh - 110px));
   background: var(--od-surface); border-radius: 16px; z-index: 2147483647; display: flex; flex-direction: column; overflow: hidden;
@@ -47,7 +67,7 @@ button { font: inherit; }
 @media (max-width: 480px) { .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
 @keyframes od-open { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes od-pop { from { opacity: 0; transform: rotate(-30deg) scale(.6); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .panel, .launcher svg, .msg, .emoji, .uploading, .starters { animation: none !important; } .launcher { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .panel, .peek, .launcher svg, .msg, .emoji, .uploading, .starters { animation: none !important; } .launcher { transition: none; } }
 
 /* Header */
 .head { position: relative; color: var(--od-on); padding: 14px 12px 12px;

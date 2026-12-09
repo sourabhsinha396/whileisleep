@@ -542,12 +542,12 @@ function MessageBubble({ message: m, visitorName, website }: { message: Message;
     );
   }
   const mine = m.sender !== "visitor";
-  const who = m.sender === "visitor" ? visitorName : m.sender === "bot" ? "AI agent" : m.author_name;
+  const who = m.sender === "visitor" ? visitorName : m.from_page ? "Your website" : m.sender === "bot" ? "AI agent" : m.author_name;
   return (
     <div className={clsx("flex gap-2.5", mine ? "flex-row-reverse" : "flex-row")}>
       {m.sender === "bot" ? (
         <span className="grid size-8 shrink-0 place-items-center self-end rounded-full bg-primary-soft text-primary-text">
-          <Bot size={15} />
+          {m.from_page ? <Globe size={15} /> : <Bot size={15} />}
         </span>
       ) : (
         <span className="self-end">
@@ -558,9 +558,14 @@ function MessageBubble({ message: m, visitorName, website }: { message: Message;
         <p className="mb-1 flex items-center gap-2 px-1 text-xs">
           <span className="font-semibold">{who}</span>
           <span className="text-muted-foreground">{clock(m.created_at)}</span>
-          {m.sender === "bot" && (
+          {m.sender === "bot" && !m.from_page && (
             <Badge tone="success">
               <Bot size={10} /> AI reply
+            </Badge>
+          )}
+          {m.from_page && (
+            <Badge title={`Your site showed this with whileisleep.say(), and ${visitorName} replied`}>
+              <Globe size={10} /> From your website
             </Badge>
           )}
           {m.rating === 1 && (

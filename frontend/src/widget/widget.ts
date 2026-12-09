@@ -12,6 +12,7 @@ import { Composer, fileCard } from "./composer";
 import { button, div } from "./dom";
 import { continues, timeOf } from "./groups";
 import { formatText } from "./text";
+import { ago, peekOf, type Said } from "./peek";
 import { chimeFor, playChime, unlockAudio } from "./sound";
 
 const ICONS = {
@@ -83,6 +84,8 @@ export class Widget {
   private shownId = 0;
   // The articles the team picked for an empty chat, fetched once.
   private suggested?: Promise<{ id: number; title: string }[]>;
+  // What the host site said with say(); the server keeps it only when the visitor replies.
+  private said?: Said;
 
   // Resolves once the panel is built; calls made before then wait for it.
   private ready: Promise<void>;
@@ -184,6 +187,21 @@ export class Widget {
     this.toggle(false);
   }
 
+  /** The host site says something to the visitor, e.g. as they are about to leave: it shows
+   * beside the closed launcher and in the chat. Kept only if they reply. The same words show
+   * once per browser tab; nothing shows while the chat is open. */
+  async say(text: string) {
+    await this.ready;
+    const body = String(text ?? "").trim().slice(0, SAID_MAX_CHARS);
+    if (!body || this.open) return;
+    const said = readSaid(this.api.key);
+    if (said.includes(body)) return;
+    writeSaid(this.api.key, [...said, body]);
+    this.said = { body, at: Date.now(), seen: false, dismissed: false };
+    if (this.tab === "chat") this.renderBody();
+    this.renderBadge();
+  }
+
   /** Hides the bubble entirely, e.g. on pages where it would cover the work. */
   setHidden(hidden: boolean) {
     this.host.style.display = hidden ? "none" : "";
@@ -240,6 +258,7 @@ export class Widget {
     this.messages = [];
     this.lastId = this.seenId = this.shownId = 0;
     this.humanRequested = false;
+    this.said = undefined;
     this.waitingForReply = 0;
     this.botStatus = "";
     this.agentTyping = null;
@@ -344,9 +363,11 @@ export class Widget {
     if (this.config.branding !== false) panel.append(powered);
     panel.append(drop);
     if (this.config.uploads_enabled) this.takeDrops(panel, drop);
-    wrap.append(launcher, panel);
+    const peek = div("peek");
+    peek.hidden = true;
+    wrap.append(peek, launcher, panel);
     this.root.append(style, wrap);
-    this.el = { launcher, panel, tabs, body, error, compose, restart };
+    this.el = { launcher, panel, tabs, body, error, compose, restart, peek };
     stayAtEnd(body);
     this.switchTab("chat");
   }
@@ -425,8 +446,10 @@ export class Widget {
     this.el.error.textContent = "";
     composer.setBusy(true);
     try {
-      const data = await this.api.send(text, this.pendingIntent, files.map((file) => file.id));
+      const data = await this.api.send(text, this.pendingIntent, files.map((file) => file.id), this.said?.body);
       this.pendingIntent = undefined;
+      // Kept now, and back from the server as a message like the others.
+      this.said = undefined;
       this.humanRequested = data.human_requested;
       this.merge(data.messages);
       if (this.config.ai_enabled && !this.humanRequested && !data.messages.some((m) => m.sender !== "visitor")) {
@@ -447,6 +470,8 @@ export class Widget {
       if (message.id <= this.lastId) continue;
       this.messages.push(message);
       this.lastId = message.id;
+      // The kept copy of what say() showed, maybe by the live stream before the send returns.
+      if (message.from_page && message.body === this.said?.body) this.said = undefined;
       if (message.sender !== "visitor") {
         // The reply is here: no more dots, status or "is typing".
         this.waitingForReply = 0;
@@ -479,6 +504,7 @@ export class Widget {
   }
 
   private markSeen() {
+    if (this.said) this.said.seen = true;
     this.seenId = this.lastId;
     writeStored(this.api.key, "seen", String(this.seenId));
   }
@@ -495,14 +521,45 @@ export class Widget {
     if (id > (Number(readStored(this.api.key, "chimed")) || 0)) writeStored(this.api.key, "chimed", String(id));
   }
 
+  /** The count on the launcher, and the newest unread message beside it (only that one). */
   private renderBadge() {
     this.el.launcher.querySelector(".badge")?.remove();
-    const unread = this.messages.filter((m) => m.id > this.seenId && m.sender !== "visitor").length;
+    const unread =
+      this.messages.filter((m) => m.id > this.seenId && m.sender !== "visitor").length + (this.said && !this.said.seen ? 1 : 0);
     if (!this.open && unread) {
       const badge = div("badge");
       badge.textContent = String(unread);
       this.el.launcher.appendChild(badge);
     }
+    this.renderPeek();
+  }
+
+  private renderPeek() {
+    const node = this.el.peek;
+    const dismissed = Number(readStored(this.api.key, "peeked")) || 0;
+    const peek = this.open ? null : peekOf(this.messages, this.seenId, dismissed, this.said);
+    node.replaceChildren();
+    node.hidden = !peek;
+    if (!peek) return;
+    const { message, said } = peek;
+    const name = message?.author_name || this.config.name;
+    const card = button("peek-card", "", () => this.toggle(true));
+    card.setAttribute("aria-label", `Open chat: new message from ${name}`);
+    const text = div("peek-text");
+    const body = div("peek-body");
+    body.textContent = said ? said.body : message.body || fileLabel(message);
+    const meta = div("peek-meta");
+    meta.textContent = `${name} · ${ago(said ? said.at : Date.parse(message.created_at))}`;
+    text.append(body, meta);
+    card.append(said || message.sender === "bot" ? this.avatar("bot") : this.avatar(message.sender, message.author_name, message.author_photo), text);
+    const close = button("peek-close", "", () => {
+      if (said) said.dismissed = true;
+      else writeStored(this.api.key, "peeked", String(message.id));
+      this.renderPeek();
+    });
+    close.innerHTML = ICONS.close;
+    close.setAttribute("aria-label", "Dismiss");
+    node.append(card, close);
   }
 
   private async onAction(event: ActionEvent) {
@@ -548,6 +605,10 @@ export class Widget {
       body.appendChild(row);
     });
     this.shownId = this.lastId;
+    if (this.said) {
+      const at = new Date(this.said.at).toISOString();
+      body.appendChild(this.renderMessage({ sender: "bot", body: this.said.body, author_name: "", a2ui: null, created_at: at }, this.messages.at(-1)));
+    }
     const activity = this.activity();
     if (activity) body.appendChild(activity);
     body.scrollTop = down || atEnd ? body.scrollHeight : at;
@@ -677,7 +738,7 @@ export class Widget {
       }
     }
     // The AI's latest answer, while it is the last word, can be rated.
-    if (message.sender === "bot" && message.id && message.id === this.messages.at(-1)?.id) {
+    if (message.sender === "bot" && !message.from_page && message.id && message.id === this.messages.at(-1)?.id) {
       node.appendChild(this.ratingRow(message as ChatMessage));
     }
     return row;
@@ -820,6 +881,33 @@ function picture(src: string): HTMLImageElement {
   img.addEventListener("error", () => img.remove());
   img.src = src;
   return img;
+}
+
+const SAID_MAX_CHARS = 500;
+
+/** "Sent a picture" for a message that is only files. */
+function fileLabel(message: ChatMessage): string {
+  const files = message.attachments ?? [];
+  if (!files.length) return "New message";
+  return files.every(isPicture) ? "Sent a picture" : "Sent a file";
+}
+
+/** What say() already showed in this browser tab, so the same words don't nag twice. */
+function readSaid(key: string): string[] {
+  try {
+    const said = JSON.parse(sessionStorage.getItem(`whileisleep:${key}:said`) ?? "[]");
+    return Array.isArray(said) ? said : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSaid(key: string, said: string[]) {
+  try {
+    sessionStorage.setItem(`whileisleep:${key}:said`, JSON.stringify(said.slice(-20)));
+  } catch {
+    /* ignore */
+  }
 }
 
 function readStored(key: string, name: string): string {

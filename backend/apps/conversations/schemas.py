@@ -73,6 +73,8 @@ class MessageOut(Schema):
     form_submitted: bool = False
     # A bot reply the visitor rated: 1 helpful, -1 not.
     rating: int | None = None
+    # The host site wrote it (window.whileisleep.say), not the AI.
+    from_page: bool = False
     attachments: list[AttachmentOut] = []
     created_at: datetime
 
@@ -181,6 +183,8 @@ class WidgetMessageIn(WithFiles):
     # Set by a button on the host site that opened the chat (window.whileisleep.open(text, {intent, data})).
     intent: str = Field("", max_length=64, pattern=r"^[a-z0-9_.-]*$")
     data: dict[str, IntentValue] = Field(default_factory=dict, max_length=20)
+    # What the host site said (window.whileisleep.say) that the visitor is replying to.
+    said: str = Field("", max_length=500)
 
     @field_validator("data")
     @classmethod

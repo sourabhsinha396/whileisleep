@@ -274,3 +274,14 @@ writes. With none picked, nothing shows there.
 
 **Why.** The team knows which articles answer the first questions. A list we chose for them, such as the first three
 by title, would be a guess.
+
+## 2026-12-09: The newest unread message shows beside the chat button, and sites can say() one
+
+**Decision.** While the chat is closed, the newest unread message from the company shows beside the button, with
+the count of all unread messages on it. Only one message shows, however many there are. The visitor can open the chat
+from it or dismiss it. The host site can show its own message there with `whileisleep.say()`, for example when a
+visitor is about to leave. That message is saved only if the visitor replies. Then it goes into the conversation
+before their reply, marked as from the website.
+
+**Why.** A visitor who leaves without replying has nothing the team needs to see. When they do reply, the team and
+the AI need the message they replied to.

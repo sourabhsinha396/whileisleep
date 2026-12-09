@@ -22,8 +22,10 @@ def add_message(
     form: dict | None = None,
     attachments: list[Attachment] = (),
     origin: str = "",
+    from_page: bool = False,
 ) -> Message:
-    """`origin` is what it came through, if not the widget or the dashboard (signals.Event)."""
+    """`origin` is what it came through, if not the widget or the dashboard (signals.Event).
+    `from_page`: the host site wrote it (window.whileisleep.say)."""
     message = Message.objects.create(
         conversation=conversation,
         sender=sender,
@@ -34,6 +36,7 @@ def add_message(
         intent=intent,
         intent_data=intent_data or {},
         form=form,
+        from_page=from_page,
     )
     if attachments:
         # Before anyone hears about the message. A file sent twice at once goes with the first.

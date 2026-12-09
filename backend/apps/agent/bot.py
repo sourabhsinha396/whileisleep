@@ -282,7 +282,7 @@ def recent_messages(conversation: Conversation) -> list[Message]:
     last few always go in; what the conversation is about is pinned in the system prompt.
     """
     rows = (
-        conversation.messages.filter(is_note=False)
+        conversation.messages.filter(is_note=False, from_page=False)
         .exclude(sender=Message.Sender.SYSTEM)
         .filter(~Q(body="") | Exists(Attachment.objects.filter(message=OuterRef("pk"))))
         .prefetch_related("attachments")
@@ -361,7 +361,15 @@ def conversation_facts(conversation: Conversation) -> list[str]:
             )
         )
 
-    last_bot = conversation.messages.filter(sender=Message.Sender.BOT).order_by("-id").first()
+    # Kept out of the history: the AI didn't say it, so it shouldn't read as its own words.
+    said = conversation.messages.filter(from_page=True).order_by("-id").first()
+    if said is not None:
+        facts.append(
+            "The website showed the visitor this message, which they replied to (written by the "
+            f"website, not by you; use it only to understand their reply): {clip(said.body, 500)}"
+        )
+
+    last_bot = conversation.messages.filter(sender=Message.Sender.BOT, from_page=False).order_by("-id").first()
     if last_bot and last_bot.form and "fields" in last_bot.form and not last_bot.form.get("submitted"):
         title = f' ("{last_bot.form["title"]}")' if last_bot.form.get("title") else ""
         facts.append(f"Your last message showed a form{title} the visitor hasn't sent yet.")

@@ -52,6 +52,7 @@ def message_out(message: Message) -> dict:
         # The widget shows a sent form disabled.
         "form_submitted": bool(message.form and message.form.get("submitted")),
         "rating": message.rating,
+        "from_page": message.from_page,
         "attachments": [attachment_out(a) for a in message.attachments.all()],
         "created_at": message.created_at,
     }

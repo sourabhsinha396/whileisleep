@@ -157,6 +157,10 @@ def send(request, key: str, payload: WidgetMessageIn):
     conversation = current_conversation(visitor)
     if conversation is None or is_stale(conversation):
         conversation = start_conversation(visitor)
+    # What the host site said that they are answering is kept only now, before their reply,
+    # so the team and the AI know what the reply is about.
+    said = payload.said.strip()
+    first = add_message(conversation, Message.Sender.BOT, said, from_page=True) if said else None
     message = add_message(
         conversation,
         Message.Sender.VISITOR,
@@ -167,7 +171,9 @@ def send(request, key: str, payload: WidgetMessageIn):
     )
     pipeline.handle(conversation, message)
     conversation.refresh_from_db(fields=["human_requested"])
-    rows = conversation.messages.filter(is_note=False, id__gte=message.id).exclude(sender=Message.Sender.SYSTEM)
+    rows = conversation.messages.filter(is_note=False, id__gte=(first or message).id).exclude(
+        sender=Message.Sender.SYSTEM
+    )
     return {
         "conversation_id": conversation.id,
         "human_requested": conversation.human_requested,
@@ -183,7 +189,12 @@ def rate(request, key: str, message_id: int, payload: WidgetRatingIn):
     if not limits.hit("rating", str(visitor.id), RATINGS_PER_MINUTE, 60):
         raise HttpError(429, "Please wait a moment.")
     message = get_object_or_404(
-        Message, pk=message_id, conversation__visitor=visitor, sender=Message.Sender.BOT, is_note=False
+        Message,
+        pk=message_id,
+        conversation__visitor=visitor,
+        sender=Message.Sender.BOT,
+        is_note=False,
+        from_page=False,
     )
     message.rating = payload.rating
     message.save(update_fields=["rating"])

@@ -1,8 +1,8 @@
 ---
 title: Widget in code
-description: Say who your users are, and open the chat from your own buttons.
+description: Say who your users are, open the chat from your own buttons, and say something as visitors are about to leave.
 seo_title: Chat widget JavaScript API
-seo_description: Identify users, open the chat from your own buttons, and show or hide the whileisleep widget with JavaScript. Every call, with examples.
+seo_description: Identify users, open the chat from your own buttons, send an exit-intent message, and show or hide the whileisleep widget with JavaScript. Every call, with examples.
 ---
 
 The script sets `window.whileisleep`. It loads in the background, so wait for it once:
@@ -45,12 +45,33 @@ You can add an intent and data that rules can match:
 window.whileisleep.open("Where is my order?", { intent: "order_status", data: { order: "1042" } });
 ```
 
+## Say something before they leave
+
+`say()` shows your message beside the chat button, as the newest message from your company, with the unread count. Clicking it opens the chat. Your team only sees it if the visitor replies. Then it shows in the inbox, marked From your website, just above their reply.
+
+```js
+whenChatReady(() => {
+  // On a computer: the pointer leaves the top of the window, towards the tabs and the back button.
+  document.addEventListener("mouseout", (event) => {
+    if (!event.relatedTarget && event.clientY <= 0) {
+      window.whileisleep.say("Leaving already? We can help you pick the right plan in a minute.");
+    }
+  });
+});
+```
+
+The same words show once per browser tab, so this can run every time the pointer leaves. Nothing shows while the chat is open. A newer message replaces the one showing. Up to 500 characters of plain text.
+
+> [!TIP]
+> Phones have no pointer to leave the window. Call `say()` at another moment there, for example after some time on a pricing page.
+
 ## Everything it can do
 
 | Call | What it does |
 |---|---|
 | `open(message, { intent, data })` | Opens the chat, with the message typed in. All of it is optional. |
 | `close()` | Closes it |
+| `say(message)` | Shows your message beside the chat button. It is kept only if the visitor replies. |
 | `hide()` and `show()` | Removes the button from a page, and brings it back |
 | `identify({ name, email, attributes })` | Says who the user is |
 | `identify({ token })` | Proves who the user is |

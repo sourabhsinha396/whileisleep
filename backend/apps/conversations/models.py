@@ -154,6 +154,9 @@ class Message(models.Model):
     form = models.JSONField(null=True, blank=True)
     # The visitor's verdict on a bot reply: 1 helpful, -1 not. Empty until they rate it.
     rating = models.SmallIntegerField(null=True, blank=True)
+    # Written by the host site (window.whileisleep.say) and kept because the visitor replied.
+    # Sent as the bot, but not the AI's words. Visitor-supplied: treat as untrusted input.
+    from_page = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

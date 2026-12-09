@@ -27,8 +27,13 @@ describe("the widget's look", () => {
     expect(root.querySelector(".head > .pattern pattern")!.children.length).toBeGreaterThan(1);
   });
 
-  it.each(["plain", undefined, "x y", "constructor"])("draws nothing for %s", (background) => {
+  it.each(["plain", "minimal", undefined, "x y", "constructor"])("draws nothing for %s", (background) => {
     expect(show({ background }).root.querySelector(".pattern")).toBeNull();
+  });
+
+  it("has a white header only when it is minimal", () => {
+    expect(show({ background: "minimal" }).look.contains("minimal")).toBe(true);
+    expect(show({ background: "triangles" }).look.contains("minimal")).toBe(false);
   });
 
   it("draws in the text's color, so it suits every widget color", () => {

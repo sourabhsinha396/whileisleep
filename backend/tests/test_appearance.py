@@ -56,13 +56,13 @@ def test_an_owner_picks_a_color_mode(api, workspace, mode):
 
 
 @pytest.mark.parametrize(
-    "change", [{"background": "url(x)"}, {"background": "grid"}, {"background": ""}, {"color_mode": "pink"}]
+    "change", [{"background": "url(x)"}, {"background": "stars"}, {"background": ""}, {"color_mode": "pink"}]
 )
 def test_anything_else_is_refused(api, workspace, change):
     assert api.patch(f"/workspaces/{workspace.id}", change).status_code == 422
 
 
 def test_nothing_chosen_changes_nothing(api, workspace):
-    api.patch(f"/workspaces/{workspace.id}", {"background": "night", "color_mode": "dark"})
+    api.patch(f"/workspaces/{workspace.id}", {"background": "arcs", "color_mode": "dark"})
     body = api.patch(f"/workspaces/{workspace.id}", {"background": None, "color_mode": None, "greeting": "Hey"}).json()
-    assert (body["background"], body["color_mode"], body["greeting"]) == ("night", "dark", "Hey")
+    assert (body["background"], body["color_mode"], body["greeting"]) == ("arcs", "dark", "Hey")

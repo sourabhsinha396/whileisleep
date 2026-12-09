@@ -116,7 +116,8 @@ export interface User {
   is_superuser: boolean;
 }
 
-export type WidgetBackground = "plain" | PatternName;
+/** "minimal" is a white header; the rest are the widget's color, with or without a pattern. */
+export type WidgetBackground = "plain" | "minimal" | PatternName;
 export type ColorMode = "light" | "dark" | "auto";
 
 /** How the dashboard alerts the team: the organization's choice. */

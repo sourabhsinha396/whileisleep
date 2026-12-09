@@ -6,7 +6,7 @@ export const styles = `
 * { box-sizing: border-box; }
 .od {
   --od-color: #2563eb; --od-on: #fff; --od-ink: #2563eb;
-  --od-deep: color-mix(in srgb, var(--od-color) 70%, #0b1020); --od-track: rgba(0,0,0,.16);
+  --od-deep: color-mix(in srgb, var(--od-color) 84%, #0b1020); --od-track: rgba(0,0,0,.16);
   --od-soft: color-mix(in srgb, var(--od-color) 10%, #fff);
   --od-fg: #1b2333; --od-muted: #687387; --od-border: #e4e8ef; --od-bg: #f6f8fb; --od-surface: #fff;
   --od-success: #16a34a;
@@ -52,7 +52,7 @@ button { font: inherit; }
 .head { position: relative; color: var(--od-on); padding: 14px 12px 12px;
   background: linear-gradient(135deg, var(--od-color), var(--od-deep)); }
 .head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120% 80% at 100% 0%, rgba(255,255,255,.18), transparent 60%); }
+  background: radial-gradient(120% 80% at 100% 0%, rgba(255,255,255,.12), transparent 60%); }
 .head-row { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 /* The logo in front, teammates tucked behind it one after another. */
 .faces { display: flex; align-items: center; flex: none; isolation: isolate; }
@@ -82,7 +82,21 @@ button { font: inherit; }
 .tabs button[aria-selected="true"] { background: #fff; color: #1b2333; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 
 /* lib/patterns.ts. */
-.pattern { position: absolute; inset: 0; pointer-events: none; }
+.pattern { position: absolute; inset: 0; pointer-events: none; opacity: .7; }
+
+/* Minimal: a white header, the colour only on the logo, the send button and the visitor's words. */
+.od.minimal { --od-ring: var(--od-surface); }
+.minimal .head { background: var(--od-surface); color: var(--od-fg); border-bottom: 1px solid var(--od-border); }
+.minimal .head::after { display: none; }
+.minimal .team { background: var(--od-color); color: var(--od-on); }
+.minimal .face { background: var(--od-wash); }
+.minimal .icon-btn { color: var(--od-muted); }
+.minimal .icon-btn:hover { background: var(--od-wash); color: var(--od-fg); }
+.minimal .head button:focus-visible { outline-color: var(--od-color); }
+.minimal .tabs { background: var(--od-wash); }
+.minimal .tabs button { color: var(--od-muted); }
+.minimal .tabs button:hover { color: var(--od-fg); }
+.minimal .tabs button[aria-selected="true"] { background: var(--od-surface); color: var(--od-fg); }
 
 /* Messages */
 .body { flex: 1; overflow-y: auto; padding: 16px 14px 8px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--od-muted) 40%, transparent) transparent; overscroll-behavior: contain; }

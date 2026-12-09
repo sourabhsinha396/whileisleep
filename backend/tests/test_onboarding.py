@@ -74,7 +74,7 @@ def test_the_test_page_is_not_an_installation(api, anon, workspace):
     assert done(api, workspace) == ["install"]
 
 
-@pytest.mark.parametrize("change", [{"color": "#15803d"}, {"background": "stars"}, {"greeting": "Hey there"}])
+@pytest.mark.parametrize("change", [{"color": "#15803d"}, {"background": "minimal"}, {"greeting": "Hey there"}])
 def test_the_chat_looks_like_yours_once_anything_about_it_changes(api, workspace, change):
     api.patch(f"/workspaces/{workspace.id}", {"name": "Renamed"})
     assert done(api, workspace) == []

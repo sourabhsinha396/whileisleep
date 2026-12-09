@@ -13,11 +13,18 @@ import { isPattern, PATTERNS, patternSvg } from "@/lib/patterns";
 import { usePoll } from "@/lib/use-poll";
 import { useSaveWorkspace } from "@/lib/use-save-workspace";
 
-const BACKGROUNDS: WidgetBackground[] = ["plain", ...PATTERNS];
+const BACKGROUNDS: WidgetBackground[] = ["minimal", "plain", ...PATTERNS];
 
-/** A pattern as the header has it, in the widget's color. */
+/** The header as it looks: white with a dot of the color, or the color with its pattern. */
 function Swatch({ background, color }: { background: WidgetBackground; color: string }) {
   const id = useId();
+  if (background === "minimal") {
+    return (
+      <span className="grid h-6 w-11 shrink-0 place-items-center rounded border bg-white">
+        <span className="size-2.5 rounded-full" style={{ background: color }} />
+      </span>
+    );
+  }
   return (
     <span
       className="relative block h-6 w-11 shrink-0 overflow-hidden rounded"
@@ -78,9 +85,9 @@ export default function AppearancePage() {
           </Field>
           <ColorPicker value={form.color} saved={workspace.color} disabled={!owner} onChange={(color) => setForm({ ...form, color })} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Header pattern" hint="Drawn in the widget's color.">
+            <Field label="Header" hint="Your color, plain or with a pattern, or Minimal for a white one.">
               <Select
-                label="Header pattern"
+                label="Header"
                 value={form.background}
                 options={BACKGROUNDS.map((value) => ({
                   value,

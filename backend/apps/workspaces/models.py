@@ -156,20 +156,20 @@ def unique_slug(name: str, exclude_pk: int | None = None) -> str:
 
 
 class WidgetBackground(models.TextChoices):
-    """The pattern on the widget's header. The widget draws it (frontend/src/lib/patterns.ts)."""
+    """The widget's header: the widget's color, with a pattern drawn on it
+    (frontend/src/lib/patterns.ts), or white with "minimal"."""
 
     PLAIN = "plain"
-    BUBBLES = "bubbles"
-    CONFETTI = "confetti"
-    CHAT = "chat"
-    NIGHT = "night"
-    STARS = "stars"
-    LEAVES = "leaves"
-    PETALS = "petals"
-    WAVES = "waves"
-    HEXAGONS = "hexagons"
+    MINIMAL = "minimal"
     TRIANGLES = "triangles"
-    DIAMONDS = "diamonds"
+    LEAVES = "leaves"
+    DOTS = "dots"
+    GRID = "grid"
+    LINES = "lines"
+    WAVES = "waves"
+    HONEYCOMB = "honeycomb"
+    ARCS = "arcs"
+    CUBES = "cubes"
     CIRCUIT = "circuit"
 
 

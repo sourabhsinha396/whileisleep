@@ -270,6 +270,7 @@ export class Widget {
     wrap.className = "od";
     const color = /^#[0-9a-f]{3,8}$/i.test(this.config.color) ? this.config.color : "#2563eb";
     wrap.classList.toggle("bright", isBright(color));
+    wrap.classList.toggle("minimal", this.config.background === "minimal");
     this.applyMode(wrap);
     wrap.style.setProperty("--od-color", color);
     wrap.style.setProperty("--od-on", textOn(color));

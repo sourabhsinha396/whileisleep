@@ -235,3 +235,13 @@ describe("the widget's header", () => {
     expect(root.querySelector(".face")).toBeNull();
   });
 });
+
+describe("the Powered by line", () => {
+  it("shows unless the workspace is on a paid plan", async () => {
+    expect((await start()).root.querySelector(".powered")).not.toBeNull();
+    document.body.replaceChildren();
+    expect((await start({ config: { branding: true } })).root.querySelector(".powered")).not.toBeNull();
+    document.body.replaceChildren();
+    expect((await start({ config: { branding: false } })).root.querySelector(".powered")).toBeNull();
+  });
+});

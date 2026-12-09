@@ -237,3 +237,17 @@ It has no references to code, and at most 10 important commands (ideally 5).
 
 **Why.** Nobody reads code today, so code references in the README don't help the people who land on
 the GitHub page.
+
+## 2026-12-09: No "Powered by" line on a paid plan
+
+**Decision.** The widget's "Powered by whileisleep" line shows during the trial and on servers without billing,
+and goes away while the organization's plan is active. It comes back if the plan ends.
+
+**Why.** Paying customers get the widget with only their own name on it.
+
+## 2026-12-09: New widgets are Ocean with triangles
+
+**Decision.** A new workspace's widget starts in the Ocean color with the triangles header pattern.
+Existing workspaces keep what they have.
+
+**Why.** It is the look we want people to see first.

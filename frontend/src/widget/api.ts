@@ -19,6 +19,8 @@ export interface WidgetConfig {
   uploads_enabled?: boolean;
   /** A few teammates with photos. */
   team?: { name: string; photo_url: string }[];
+  /** The "Powered by" line; false on a paid plan. */
+  branding?: boolean;
 }
 
 export interface ChatMessage {

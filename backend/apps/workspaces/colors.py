@@ -24,4 +24,4 @@ WIDGET_COLORS = {
     "#f472b6": "Pink",
     "#39ff14": "Neon green",
 }
-DEFAULT_COLOR = "#2563eb"
+DEFAULT_COLOR = "#0369a1"  # Ocean

@@ -338,7 +338,9 @@ export class Widget {
     const drop = div("drop");
     drop.textContent = "Drop files to send";
     drop.hidden = true;
-    panel.append(head, body, error, compose, powered, drop);
+    panel.append(head, body, error, compose);
+    if (this.config.branding !== false) panel.append(powered);
+    panel.append(drop);
     if (this.config.uploads_enabled) this.takeDrops(panel, drop);
     wrap.append(launcher, panel);
     this.root.append(style, wrap);

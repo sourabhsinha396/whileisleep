@@ -12,6 +12,7 @@ from ninja.errors import HttpError
 
 from apps.accounts.models import photo_url
 from apps.agent import actions, pipeline
+from apps.billing import services as billing
 from apps.knowledge.chunking import without_images
 from apps.knowledge.models import Article
 from apps.knowledge.search import search
@@ -74,6 +75,8 @@ def config(request, key: str):
     workspace = get_object_or_404(Workspace.objects.select_related("organization__bucket"), public_key=key)
     workspace.uploads_enabled = workspace.organization.storage_bucket is not None
     workspace.team = team_faces(workspace)
+    # Paying customers get the widget without our name on it.
+    workspace.branding = billing.standing(workspace.organization).state != "active"
     return workspace
 
 

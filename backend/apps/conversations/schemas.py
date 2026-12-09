@@ -140,6 +140,8 @@ class WidgetConfigOut(Schema):
     uploads_enabled: bool = False
     # A few teammates with photos, for the header.
     team: list[TeamFaceOut] = []
+    # The "Powered by whileisleep" line. Hidden while the organization's plan is active.
+    branding: bool = True
     max_message_length: int = settings.VISITOR_MESSAGE_MAX_CHARS
 
 

@@ -15,6 +15,10 @@ from whileisleep.folders import article_image
 logger = logging.getLogger(__name__)
 
 
+# How many articles the owner can pick to show under the widget's greeting.
+MAX_SUGGESTED = 3
+
+
 class Article(models.Model):
     """Knowledge base article. Shown in the widget and given to the AI agent as context."""
 
@@ -22,6 +26,8 @@ class Article(models.Model):
     title = models.CharField(max_length=200)
     body = models.TextField(help_text="Markdown")
     published = models.BooleanField(default=True)
+    # Picked by the team to show under the greeting of an empty chat (at most MAX_SUGGESTED).
+    suggested = models.BooleanField(default=False, db_default=False)
     # The page it was imported from (apps.knowledge.website); a new import refreshes it from there,
     # unless the team has since changed it in the editor.
     source_url = models.CharField(max_length=1000, blank=True, default="")

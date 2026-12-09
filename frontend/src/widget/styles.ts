@@ -108,7 +108,7 @@ button { font: inherit; }
 .minimal .tabs button[aria-selected="true"] { background: var(--od-surface); color: var(--od-fg); }
 
 /* Messages */
-.body { flex: 1; overflow-y: auto; padding: 16px 14px 8px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--od-muted) 40%, transparent) transparent; overscroll-behavior: contain; }
+.body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 14px 8px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--od-muted) 40%, transparent) transparent; overscroll-behavior: contain; }
 .msg { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 3px; }
 .msg.last { margin-bottom: 14px; }
 .msg.new { animation: od-in .2s ease-out; }
@@ -233,7 +233,11 @@ button { font: inherit; }
 .article-row strong { display: block; font-weight: 600; }
 .article-row .txt span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--od-muted); font-size: 13px; }
 .article-row > svg { flex: none; width: 16px; height: 16px; color: var(--od-ink); }
-.article { background: var(--od-surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--od-border); padding: 18px; }
+.article { background: var(--od-surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--od-border); padding: 18px; overflow-wrap: anywhere; }
+.article .table { overflow-x: auto; margin: 0 0 12px; border-radius: 10px; box-shadow: 0 0 0 1px var(--od-border); }
+.article table { width: 100%; border-collapse: collapse; font-size: 13px; overflow-wrap: normal; }
+.article th, .article td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--od-border); min-width: 90px; }
+.article th { border-top: 0; font-weight: 600; background: var(--od-bubble); }
 .article h3 { margin: 0 0 12px; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
 .article p { margin: 0 0 10px; }
 .article a { color: var(--od-ink); }

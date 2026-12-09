@@ -4,10 +4,70 @@
  * the AI, and loading an image whose address they chose could send data to another site.
  */
 
-import { type Inline, type List, parse } from "@/lib/article";
+import { type Inline, type List, parse, parseInline } from "@/lib/article";
 import { safeHref } from "./text";
 
 export function formatArticle(markdown: string, base?: string): HTMLElement[] {
+  return pieces(markdown).flatMap((piece) => (typeof piece === "string" ? blocks(piece, base) : [table(piece, base)]));
+}
+
+/** A row of cells, split on the pipes that aren't escaped: "| a | b \| c |" -> ["a", "b | c"]. */
+function cells(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
+const DIVIDER = /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/;
+
+/** The text between tables, and each table (a header row, a "| --- |" row, then rows) as its rows. */
+function pieces(markdown: string): (string | string[][])[] {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const out: (string | string[][])[] = [];
+  let text: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim().startsWith("|") && DIVIDER.test(lines[i + 1] ?? "")) {
+      out.push(text.join("\n"));
+      text = [];
+      const rows = [cells(lines[i])];
+      for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) rows.push(cells(lines[i]));
+      i--;
+      out.push(rows);
+    } else {
+      text.push(lines[i]);
+    }
+  }
+  out.push(text.join("\n"));
+  return out.filter((piece) => typeof piece !== "string" || piece.trim());
+}
+
+/** In a box of its own that scrolls sideways when it is wider than the panel. */
+function table([head, ...rows]: string[][], base?: string): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "table";
+  const node = document.createElement("table");
+  const row = (values: string[], tag: "th" | "td") => {
+    const tr = document.createElement("tr");
+    for (const value of values) {
+      const cell = document.createElement(tag);
+      cell.append(...parseInline(value).map((piece) => inline(piece, base)));
+      tr.appendChild(cell);
+    }
+    return tr;
+  };
+  const thead = document.createElement("thead");
+  thead.appendChild(row(head, "th"));
+  const tbody = document.createElement("tbody");
+  tbody.append(...rows.map((values) => row(values, "td")));
+  node.append(thead, tbody);
+  wrap.appendChild(node);
+  return wrap;
+}
+
+function blocks(markdown: string, base?: string): HTMLElement[] {
   return parse(markdown).map((block) => {
     if (block.type === "list") return list(block, base);
     // The article's title is an h3.
@@ -37,7 +97,8 @@ function inline(piece: Inline, base?: string): Node {
     strong.appendChild(node);
     node = strong;
   }
-  const href = piece.href && safeHref(piece.href, base);
+  // An article may also give an email address: the team wrote it, not a visitor.
+  const href = piece.href && (piece.href.startsWith("mailto:") ? piece.href : safeHref(piece.href, base));
   return href ? link(href, node) : node;
 }
 

@@ -13,7 +13,7 @@ from whileisleep import images
 from whileisleep.folders import article_image
 
 from . import website
-from .models import Article, ArticleImage
+from .models import MAX_SUGGESTED, Article, ArticleImage
 
 router = Router(tags=["knowledge"], auth=token_auth)
 
@@ -22,6 +22,7 @@ class ArticleIn(Schema):
     title: str = Field(min_length=1, max_length=200)
     body: str = ""
     published: bool = True
+    suggested: bool = False
 
 
 class ArticleOut(Schema):
@@ -29,6 +30,7 @@ class ArticleOut(Schema):
     title: str
     body: str
     published: bool
+    suggested: bool
     # The page it was imported from, if any (apps.knowledge.website).
     source_url: str
     updated_at: datetime
@@ -43,9 +45,22 @@ def list_articles(request, workspace_id: int):
     return member_workspace(request.auth, workspace_id).articles.all()
 
 
+def check_suggested(workspace, payload: ArticleIn, article: Article | None = None):
+    """Refuses a fourth article for the chat: the widget shows at most MAX_SUGGESTED."""
+    if not payload.suggested:
+        return
+    others = workspace.articles.filter(suggested=True)
+    if article:
+        others = others.exclude(pk=article.pk)
+    if others.count() >= MAX_SUGGESTED:
+        raise HttpError(400, f"{MAX_SUGGESTED} articles already show in the chat. Turn one off first.")
+
+
 @router.post("/workspaces/{workspace_id}/articles", response=ArticleOut)
 def create(request, workspace_id: int, payload: ArticleIn):
-    return Article.objects.create(workspace=member_workspace(request.auth, workspace_id), **payload.dict())
+    workspace = member_workspace(request.auth, workspace_id)
+    check_suggested(workspace, payload)
+    return Article.objects.create(workspace=workspace, **payload.dict())
 
 
 # Before the /articles/{article_id} routes, which would otherwise take "import" for an id.
@@ -80,7 +95,9 @@ def import_website(request, workspace_id: int, payload: ImportIn):
 
 @router.put("/workspaces/{workspace_id}/articles/{article_id}", response=ArticleOut)
 def update(request, workspace_id: int, article_id: int, payload: ArticleIn):
-    article = get_object_or_404(Article, pk=article_id, workspace=member_workspace(request.auth, workspace_id))
+    workspace = member_workspace(request.auth, workspace_id)
+    article = get_object_or_404(Article, pk=article_id, workspace=workspace)
+    check_suggested(workspace, payload, article)
     for field, value in payload.dict().items():
         setattr(article, field, value)
     # An imported article the team changed keeps their words: a new import leaves it alone.

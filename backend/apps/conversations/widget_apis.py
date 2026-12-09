@@ -14,7 +14,7 @@ from apps.accounts.models import photo_url
 from apps.agent import actions, pipeline
 from apps.billing import services as billing
 from apps.knowledge.chunking import without_images
-from apps.knowledge.models import Article
+from apps.knowledge.models import MAX_SUGGESTED, Article
 from apps.knowledge.search import search
 from apps.realtime import events, presence
 from apps.workspaces.models import Membership, Workspace
@@ -231,13 +231,17 @@ def action(request, key: str, payload: WidgetActionIn):
 
 
 @router.get("/{key}/articles", response=list[ArticleRef])
-def articles(request, key: str, q: str = ""):
+def articles(request, key: str, q: str = "", suggested: bool = False):
+    """Published articles: those matching `q`, or with `suggested`, the ones the team picked for
+    an empty chat."""
     workspace = get_workspace(key)
-    rows = (
-        search(workspace, q, limit=10, prefix=True)
-        if q.strip()
-        else Article.objects.filter(workspace=workspace, published=True)[:20]
-    )
+    published = Article.objects.filter(workspace=workspace, published=True)
+    if suggested:
+        rows = published.filter(suggested=True)[:MAX_SUGGESTED]
+    elif q.strip():
+        rows = search(workspace, q, limit=10, prefix=True)
+    else:
+        rows = published[:20]
     return [{"id": a.id, "title": a.title, "excerpt": without_images(a.body).strip()[:160]} for a in rows]
 
 

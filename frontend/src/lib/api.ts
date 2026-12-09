@@ -289,6 +289,8 @@ export interface Article {
   title: string;
   body: string;
   published: boolean;
+  /** Picked to show under the widget's greeting; at most three are. */
+  suggested: boolean;
   /** The page it was imported from, if any. */
   source_url: string;
   updated_at: string;

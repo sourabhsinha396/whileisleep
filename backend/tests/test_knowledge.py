@@ -295,3 +295,25 @@ def test_editing_through_the_api_updates_search(api, workspace):
     api.put(f"/workspaces/{workspace.id}/articles/{created['id']}", {"title": "Hours", "body": "Open at noon."})
     assert search.search(workspace, "noon") == [Article.objects.get(pk=created["id"])]
     assert search.search(workspace, "9") == []
+
+
+def test_the_team_picks_up_to_three_articles_for_the_chat(api, workspace):
+    base = f"/workspaces/{workspace.id}/articles"
+    picked = [api.post(base, {"title": f"Article {n}", "suggested": True}).json() for n in range(3)]
+    assert all(article["suggested"] for article in picked)
+    fourth = api.post(base, {"title": "Article 4", "suggested": True})
+    assert fourth.status_code == 400
+    assert "Turn one off first" in fourth.json()["detail"]
+    # Saving one of the three again is fine, and so is a fourth once one is off.
+    assert api.put(f"{base}/{picked[0]['id']}", {"title": "Article 0", "body": "Changed", "suggested": True}).status_code == 200
+    api.put(f"{base}/{picked[1]['id']}", {"title": "Article 1", "suggested": False})
+    assert api.post(base, {"title": "Article 4", "suggested": True}).status_code == 200
+
+
+def test_the_chat_gets_only_the_picked_published_articles(workspace):
+    picked = ArticleFactory(workspace=workspace, title="Shipping", suggested=True)
+    ArticleFactory(workspace=workspace, title="Draft", suggested=True, published=False)
+    ArticleFactory(workspace=workspace, title="Returns")
+    ArticleFactory(workspace=WorkspaceFactory(), title="Elsewhere", suggested=True)
+    found = Api().get(f"/widget/{workspace.public_key}/articles", suggested="true").json()
+    assert [a["id"] for a in found] == [picked.id]

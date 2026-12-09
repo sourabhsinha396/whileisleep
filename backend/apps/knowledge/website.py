@@ -356,6 +356,20 @@ def clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+# Cloudflare hides email addresses from scrapers: the page says "[email protected]", and the
+# address is in this link's fragment, or in a data-cfemail attribute, as hex.
+CLOUDFLARE_EMAIL = "/cdn-cgi/l/email-protection"
+
+
+def cloudflare_email(code: str) -> str:
+    """The address Cloudflare hid: its first byte is a key, XORed with each byte after it."""
+    try:
+        data = bytes.fromhex(code)
+        return bytes(b ^ data[0] for b in data[1:]).decode() if data else ""
+    except (ValueError, UnicodeDecodeError):
+        return ""
+
+
 def inline(node: Node, base: str = "") -> str:
     """A node's text with links, bold, italics and code, on one line."""
     parts = []
@@ -364,6 +378,12 @@ def inline(node: Node, base: str = "") -> str:
             parts.append(re.sub(r"\s+", " ", child))
         elif child.tag in SKIPPED or child.tag == "img":
             continue
+        elif child.tag == "a" and CLOUDFLARE_EMAIL in child.attrs.get("href", ""):
+            # Without an address it can read back, "[email protected]" says nothing: left out.
+            email = cloudflare_email(child.attrs["href"].partition("#")[2])
+            parts.append(f"[{email}](mailto:{email})" if email else "")
+        elif "data-cfemail" in child.attrs:
+            parts.append(cloudflare_email(child.attrs["data-cfemail"]))
         elif child.tag == "br":
             parts.append("\n")
         else:

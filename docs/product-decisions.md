@@ -266,3 +266,11 @@ mulberry, clay) join the list.
 **Why.** The widget should look as finished as the site it sits on. Playful shapes such as a heart suit few
 businesses, and a robot icon says less than the company's own mark. Visitors expect a chat to be answered by AI
 now, so the messages don't label it.
+
+## 2026-12-09: The team picks the articles shown in a new chat
+
+**Decision.** An article can be set to **Show in the chat**; up to three show under the greeting before a visitor
+writes. With none picked, nothing shows there.
+
+**Why.** The team knows which articles answer the first questions. A list we chose for them, such as the first three
+by title, would be a guess.

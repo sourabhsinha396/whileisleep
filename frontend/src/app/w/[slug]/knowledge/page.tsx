@@ -13,7 +13,7 @@ import { api, type Article, upload } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { usePoll } from "@/lib/use-poll";
 
-type Draft = Pick<Article, "title" | "body" | "published"> & { id?: number; source_url?: string };
+type Draft = Pick<Article, "title" | "body" | "published" | "suggested"> & { id?: number; source_url?: string };
 
 export default function KnowledgePage() {
   return (
@@ -31,7 +31,7 @@ function Knowledge() {
   const params = useSearchParams();
   const [draft, setDraft] = useState<Draft | null>(() => {
     const title = params.get("new");
-    return title === null ? null : { title, body: "", published: true };
+    return title === null ? null : { title, body: "", published: true, suggested: false };
   });
   // Changes when another article is opened, so the editor starts over with its text.
   const [opened, setOpened] = useState(0);
@@ -50,7 +50,7 @@ function Knowledge() {
     let id = draft?.id;
     if (!id) {
       if (!draft?.title.trim()) throw new Error("Give the article a title first, then add images.");
-      id = (await api<Article>(base, { method: "POST", body: { title: draft.title, body: draft.body, published: false } })).id;
+      id = (await api<Article>(base, { method: "POST", body: { title: draft.title, body: draft.body, published: false, suggested: false } })).id;
       setDraft((current) => current && { ...current, id });
       reload();
     }
@@ -61,7 +61,7 @@ function Knowledge() {
     if (!draft) return;
     setError("");
     try {
-      const body = { title: draft.title, body: draft.body, published: draft.published };
+      const body = { title: draft.title, body: draft.body, published: draft.published, suggested: draft.suggested };
       const saved = draft.id
         ? await api<Article>(`${base}/${draft.id}`, { method: "PUT", body })
         : await api<Article>(base, { method: "POST", body });
@@ -85,7 +85,7 @@ function Knowledge() {
         <Button variant="secondary" onClick={() => setImporting(true)}>
           <Globe size={16} /> Import from website
         </Button>
-        <Button onClick={() => open({ title: "", body: "", published: true })}>
+        <Button onClick={() => open({ title: "", body: "", published: true, suggested: false })}>
           <Plus size={16} /> New article
         </Button>
       </PageHeader>
@@ -104,6 +104,7 @@ function Knowledge() {
               <span className="block font-medium">{a.title}</span>
               <span className="text-xs text-muted-foreground">
                 {a.published ? "Published" : "Draft"}
+                {a.suggested ? " · in the chat" : ""}
                 {a.source_url ? " · from your website" : ""} · updated {timeAgo(a.updated_at)}
               </span>
             </button>
@@ -153,6 +154,10 @@ function Knowledge() {
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={draft.published} onChange={(e) => setDraft({ ...draft, published: e.target.checked })} />
               Published (visible in the widget and to the AI agent)
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={draft.suggested} onChange={(e) => setDraft({ ...draft, suggested: e.target.checked })} />
+              Show in the chat (under the greeting, before a visitor writes; up to three articles)
             </label>
             <ErrorText>{error}</ErrorText>
             <div className="flex gap-2">

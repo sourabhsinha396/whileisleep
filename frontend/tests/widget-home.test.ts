@@ -4,7 +4,7 @@ import { WidgetApi } from "@/widget/api";
 import { Widget } from "@/widget/widget";
 
 const BASE = "https://chat.example.com/api/v1/widget/ws_1";
-const ARTICLES = [1, 2, 3, 4].map((id) => ({ id, title: `Article ${id}`, excerpt: "" }));
+const ARTICLES = [1, 2, 3].map((id) => ({ id, title: `Article ${id}`, excerpt: "" }));
 
 /** The widget opened on a chat with nothing in it yet. */
 async function start(config: object = {}, articles = ARTICLES) {
@@ -12,12 +12,12 @@ async function start(config: object = {}, articles = ARTICLES) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const path = url.replace(BASE, "").split("?")[0];
+      const [path, query] = url.replace(BASE, "").split("?");
       if (path === "/config") {
         return json({ name: "Acme Store", website: "", color: "#2563eb", logo_url: "", greeting: "Hi! How can we help?", ai_enabled: true, max_message_length: 500, ...config });
       }
       if (path === "/session") return json({ token: "vt_1", conversation_id: null, last_message_id: null });
-      if (path === "/articles") return json(articles);
+      if (path === "/articles") return json(query === "suggested=true" ? articles : []);
       if (path === "/articles/2") return json({ id: 2, title: "Article 2", body: "How it works." });
       return new Response("{}", { status: 404 });
     }),
@@ -52,7 +52,7 @@ describe("an empty chat", () => {
     expect((await start({ ai_enabled: false })).querySelector(".head-status")!.textContent).toBe("The team replies here");
   });
 
-  it("offers three articles, which open in Help", async () => {
+  it("offers the articles the team picked, which open in Help", async () => {
     const root = await start();
     const rows = Array.from(root.querySelectorAll<HTMLButtonElement>(".starters .article-row"));
     expect(rows.map((row) => row.textContent)).toEqual(["Article 1", "Article 2", "Article 3"]);
@@ -62,7 +62,7 @@ describe("an empty chat", () => {
     expect(root.querySelector(".article h3")!.textContent).toBe("Article 2");
   });
 
-  it("leaves the articles out when there are none", async () => {
+  it("leaves the articles out when none were picked", async () => {
     expect((await start({}, [])).querySelector(".starters")!.children).toHaveLength(0);
   });
 });

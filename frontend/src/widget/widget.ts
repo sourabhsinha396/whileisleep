@@ -81,8 +81,8 @@ export class Widget {
   private composer!: Composer;
   // The newest message already on screen; only later ones slide in.
   private shownId = 0;
-  // A few help articles for an empty chat, fetched once.
-  private popular?: Promise<{ id: number; title: string }[]>;
+  // The articles the team picked for an empty chat, fetched once.
+  private suggested?: Promise<{ id: number; title: string }[]>;
 
   // Resolves once the panel is built; calls made before then wait for it.
   private ready: Promise<void>;
@@ -553,16 +553,16 @@ export class Widget {
     body.scrollTop = down || atEnd ? body.scrollHeight : at;
   }
 
-  /** Under the greeting of an empty chat: a few help articles to start from, if there are any. */
+  /** Under the greeting of an empty chat: the articles the team picked, if it picked any. */
   private starters(): HTMLElement {
     const articles = div("starters");
-    this.popular ??= this.api.articles("").catch(() => []);
-    this.popular.then((rows) => {
+    this.suggested ??= this.api.suggested().catch(() => []);
+    this.suggested.then((rows) => {
       if (!rows.length) return;
       const label = div("starters-label");
-      label.textContent = "Popular articles";
+      label.textContent = "Suggested articles";
       const list = div("articles");
-      for (const row of rows.slice(0, 3)) {
+      for (const row of rows) {
         const item = button("article-row", "", () => {
           this.switchTab("help");
           this.api.article(row.id).then((a) => this.showArticle(a)).catch(() => {});

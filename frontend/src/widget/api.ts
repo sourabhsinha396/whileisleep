@@ -185,6 +185,11 @@ export class WidgetApi {
     return this.call<{ id: number; title: string; excerpt: string }[]>(`/articles?q=${encodeURIComponent(q)}`);
   }
 
+  /** The articles the team picked to show under the greeting of an empty chat. */
+  suggested() {
+    return this.call<{ id: number; title: string; excerpt: string }[]>("/articles?suggested=true");
+  }
+
   article(id: number) {
     return this.call<Article>(`/articles/${id}`);
   }

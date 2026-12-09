@@ -12,6 +12,7 @@ Articles do two jobs: visitors read them in the widget's **Help** tab, and the A
 1. Open **Knowledge base** and add an article.
 2. Give it the title a customer would search for, like "How long does shipping take?".
 3. Write the body, and save it as published. Drafts are not shown, and the AI doesn't read them.
+4. To offer it before a visitor writes, tick **Show in the chat**. Up to three articles show under the greeting of a new chat.
 
 ## Import from your website
 

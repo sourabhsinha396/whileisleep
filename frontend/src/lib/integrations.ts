@@ -7,9 +7,9 @@ export function iconUrl(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** What a form starts with: what was saved, else each field's default. */
+/** What a form starts with: what was saved, else each field's default. Saved empty stays empty. */
 export function initialValues(fields: PluginField[], saved: Values = {}): Values {
-  return Object.fromEntries(fields.map((field) => [field.name, saved[field.name] || field.default]));
+  return Object.fromEntries(fields.map((field) => [field.name, saved[field.name] ?? field.default]));
 }
 
 /** Whether everything that is needed is filled in. A saved secret needn't be typed again. */

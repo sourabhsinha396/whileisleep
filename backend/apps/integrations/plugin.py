@@ -53,12 +53,15 @@ class Field:
     - "choice": one of `options`, all shown
     - "choices": any of `options`, as their values with commas between
     - "select": one of what `Plugin.options` returns, in a dropdown
+
+    `tip` is shown under it where it catches the eye; text between backticks is shown as code.
     """
 
     name: str
     label: str
     kind: str = "text"
     help: str = ""
+    tip: str = ""
     placeholder: str = ""
     options: tuple[Option, ...] = ()
     default: str = ""

@@ -43,6 +43,7 @@ class FieldOut(Schema):
     label: str
     kind: str
     help: str
+    tip: str
     placeholder: str
     options: list[OptionOut]
     default: str
@@ -154,6 +155,7 @@ def field_out(field: Field) -> dict:
         "label": field.label,
         "kind": field.kind,
         "help": field.help,
+        "tip": field.tip,
         "placeholder": field.placeholder,
         "options": [{"value": o.value, "label": o.label} for o in field.options],
         "default": field.default,

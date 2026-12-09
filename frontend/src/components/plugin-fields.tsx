@@ -1,7 +1,7 @@
 "use client";
 
 import { Select } from "@/components/select";
-import { Field, inputClass } from "@/components/ui";
+import { Field, inputClass, Notice } from "@/components/ui";
 import type { PluginField } from "@/lib/api";
 import { iconUrl, toggled, type Values } from "@/lib/integrations";
 
@@ -26,15 +26,40 @@ export function PluginFields({ fields, values, onChange, secrets = [], id = "" }
   return (
     <>
       {fields.map((field) => (
-        <PluginInput
-          key={field.name}
-          id={`${id}${field.name}`}
-          field={field}
-          saved={secrets.includes(field.name)}
-          value={values[field.name] ?? ""}
-          onChange={(value) => onChange({ ...values, [field.name]: value })}
-        />
+        <div key={field.name}>
+          <PluginInput
+            id={`${id}${field.name}`}
+            field={field}
+            saved={secrets.includes(field.name)}
+            value={values[field.name] ?? ""}
+            onChange={(value) => onChange({ ...values, [field.name]: value })}
+          />
+          {field.tip && (
+            <div className="mt-2">
+              <Notice tone="primary">
+                <Tip text={field.tip} />
+              </Notice>
+            </div>
+          )}
+        </div>
       ))}
+    </>
+  );
+}
+
+/** Text between backticks is shown as code, so it can be copied as it is. */
+function Tip({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("`").map((part, i) =>
+        i % 2 ? (
+          <code key={i} className="rounded bg-background/70 px-1 py-0.5 font-mono text-[0.85em] select-all">
+            {part}
+          </code>
+        ) : (
+          part
+        ),
+      )}
     </>
   );
 }

@@ -81,6 +81,9 @@ NOTE = re.compile(r"^[\s*_]*note\s*:[*_]*\s*", re.IGNORECASE)
 # What a person typed; every other kind of message event is Slack's own bookkeeping.
 TYPED = {None, "file_share", "thread_broadcast"}
 FILES_NOT_SENT = "Files can't be sent from Slack yet. Attach them in the inbox."
+# Changes that can also be posted in the thread, for those who want them.
+UPDATES = {RESOLVED: "Resolved", REOPENED: "Reopened", AI_RESUMED: "Given back to the AI"}
+DEFAULT_UPDATES = AI_RESUMED
 
 
 class SlackPlugin(Plugin):
@@ -96,7 +99,7 @@ class SlackPlugin(Plugin):
             "channel",
             "Channel",
             kind="select",
-            help="For a private channel, invite whileisleep to it in Slack first.",
+            tip="Best in a private channel: invite whileisleep there with `/invite @whileisleep`, then reload.",
         ),
         Field(
             "chats",
@@ -115,6 +118,15 @@ class SlackPlugin(Plugin):
                 Option("assignee", "The person the chat is assigned to"),
             ),
             default="nobody",
+        ),
+        Field(
+            "updates",
+            "Also post in the thread when the chat is",
+            kind="choices",
+            options=tuple(Option(name, label) for name, label in UPDATES.items()),
+            default=DEFAULT_UPDATES,
+            required=False,
+            help="The thread's first message always shows where the chat stands.",
         ),
     )
 
@@ -222,6 +234,8 @@ class SlackPlugin(Plugin):
         if caught_up and event.name == PERSON_REQUESTED:
             # Another try at what started the thread: its first message says so already.
             return
+        if event.name in UPDATES and event.name not in self.updates(integration):
+            return
         self.post_in(integration, thread, {"text": self.line(integration, event)}, aloud=event.name == PERSON_REQUESTED)
 
     def catch_up(self, integration: Integration, thread: Thread) -> bool:
@@ -249,6 +263,9 @@ class SlackPlugin(Plugin):
             REOPENED: f":arrows_counterclockwise: Reopened{by}",
             AI_RESUMED: f":robot_face: Given back to the AI{by}",
         }[event.name]
+
+    def updates(self, integration: Integration) -> list[str]:
+        return integration.config.get("updates", DEFAULT_UPDATES).split(",")
 
     def mention(self, integration: Integration, conversation) -> str:
         choice = integration.config.get("mention")
@@ -356,7 +373,10 @@ class SlackPlugin(Plugin):
         user = self.teammate(thread, payload["team"], payload["user"])
         if user is None:
             name = text.escape(thread.conversation.workspace.name)
-            why = f"Your Slack email isn't a member of {name} in whileisleep. Ask its owner to add you."
+            why = (
+                f"Only members of {name} in whileisleep can answer, found by their email, "
+                "and your Slack email isn't one. Ask its owner to invite it."
+            )
             done = "Not sent to the visitor" if payload["kind"] == "message" else "Nothing was changed"
             self.whisper(thread, payload["user"], f"{done}. {why}")
         elif payload["kind"] == "action":

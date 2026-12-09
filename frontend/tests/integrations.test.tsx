@@ -12,6 +12,7 @@ const field = (name: string, more: Partial<PluginField> = {}): PluginField => ({
   label: name,
   kind: "text",
   help: "",
+  tip: "",
   placeholder: "",
   options: [],
   default: "",
@@ -24,6 +25,10 @@ describe("values", () => {
   it("start with what was saved, else the default", () => {
     const fields = [field("room", { default: "x" }), field("mode", { default: "all" })];
     expect(initialValues(fields, { room: "r1", gone: "1" })).toEqual({ room: "r1", mode: "all" });
+  });
+
+  it("that were saved empty stay empty", () => {
+    expect(initialValues([field("events", { kind: "choices", default: "a" })], { events: "" })).toEqual({ events: "" });
   });
 
   it("are complete when everything needed is there", () => {
@@ -165,6 +170,12 @@ describe("a plugin's fields", () => {
       </>,
     );
     expect(new Set([...box.querySelectorAll<HTMLInputElement>("input")].map((i) => i.name)).size).toBe(2);
+  });
+
+  it("show a tip where it is seen, with its code as code", () => {
+    show(<PluginFields fields={[field("room", { tip: "Type `/invite @bot` in it." })]} values={{}} onChange={() => {}} />);
+    expect(box.querySelector("[role=status]")!.textContent).toBe("Type /invite @bot in it.");
+    expect(box.querySelector("code")!.textContent).toBe("/invite @bot");
   });
 
   it("say when what was chosen is gone", () => {

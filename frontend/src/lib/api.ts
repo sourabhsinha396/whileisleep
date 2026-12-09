@@ -330,6 +330,8 @@ export interface PluginField {
   label: string;
   kind: "text" | "secret" | "choice" | "choices" | "select";
   help: string;
+  /** Shown where it catches the eye. Text between backticks is code. */
+  tip: string;
   placeholder: string;
   options: { value: string; label: string }[];
   default: string;

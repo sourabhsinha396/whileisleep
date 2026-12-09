@@ -8,7 +8,7 @@ seo_description: Turn website chats that need a person into Slack threads. Reply
 ## Connect it
 
 1. Open **Integrations › Slack** and press **Connect Slack**. Slack asks which workspace to use.
-2. Pick a channel, and press **Save and send a test**. For a private channel, invite whileisleep to it in Slack first.
+2. Pick a channel, and press **Save and send a test**. A private channel is best, since everyone in the channel can read these chats: type `/invite @whileisleep` in it first, then reload the page.
 
 Each whileisleep workspace has its own connection, so two sites can post to two channels of the same Slack.
 
@@ -16,14 +16,14 @@ Each whileisleep workspace has its own connection, so two sites can post to two 
 |---|---|
 | Reply in the thread | The visitor gets it, under your name and photo. A tick on your message says it went. |
 | Reply that starts with `note:` | Saved as an internal note. The visitor never sees it. |
-| **Resolve**, **Reopen**, **Back to AI** | Changes the chat, and the first message shows it |
+| **Resolve**, **Reopen**, **Back to AI** | Changes the chat, and the first message shows it. Choose under **Also post in the thread** which of these changes get a line in the thread too: only **Given back to the AI**, unless you change it. |
 | **Open in inbox** | Opens the chat in the dashboard |
 
 Visitors' messages, the AI's and your teammates' from the inbox appear in the same thread.
 
 Good to know:
 
-- **Everyone in the channel can read these chats.** Only members of the whileisleep workspace can answer: the email in Slack must be the one they sign in to whileisleep with. Others get a private message saying nothing was sent. People from another company's Slack, in a shared channel, can't answer.
+- **Everyone in the channel can read these chats.** Only members of the whileisleep workspace can answer: the email in Slack must be the one they sign in to whileisleep with. Others get a private message saying nothing was sent, and why: their Slack email isn't a member of the workspace. People from another company's Slack, in a shared channel, can't answer.
 - Files can't be sent from Slack yet; attach them in the inbox. Visitors' files show in Slack as links.
 - Editing or deleting a message in Slack doesn't change what the visitor got.
 - With **Chats that need a person**, a thread starts when the AI, a rule or the visitor asks for one, or when the AI is off.

@@ -230,7 +230,7 @@ def test_saving_joins_the_channel_and_sends_a_test(api, one, integration, slack)
     values = {"channel": "C1", "chats": "all", "mention": "here"}
     assert api.job(api.put(one, {"values": values}))["error"] == ""
     integration.refresh_from_db()
-    assert integration.config == values
+    assert integration.config == values | {"updates": "ai_resumed"}
     assert slack.sent("conversations.join") == [{"channel": "C1"}]
     (test,) = slack.sent("chat.postMessage")
     assert test["channel"] == "C1" and integration.workspace.name in test["text"]
@@ -438,6 +438,8 @@ def test_an_assignee_who_is_not_in_this_slack_is_not_missed(integration, convers
 
 
 def test_resolving_reopening_and_giving_back_show_on_the_first_message(thread, conversation, slack, priya):
+    thread.integration.config["updates"] = "resolved,reopened,ai_resumed"
+    thread.integration.save(update_fields=["config"])
     set_status(conversation, "resolved", by=priya)
     set_status(conversation, "open", by=priya)
     set_human_requested(conversation, False, by=priya)
@@ -450,9 +452,27 @@ def test_resolving_reopening_and_giving_back_show_on_the_first_message(thread, c
     assert "Resolved by Priya" in lines[0] and "Reopened by Priya" in lines[1] and "AI by Priya" in lines[2]
 
 
+def test_resolving_and_reopening_post_nothing_in_the_thread_unless_asked(thread, conversation, slack, priya):
+    set_status(conversation, "resolved", by=priya)
+    set_status(conversation, "open", by=priya)
+    set_human_requested(conversation, False, by=priya)
+    assert len(slack.sent("chat.update")) == 3
+    (line,) = [p["text"] for p in slack.sent("chat.postMessage")]
+    assert "AI by Priya" in line
+
+
+def test_nothing_at_all_can_be_posted_for_changes(api, one, thread, conversation, slack, priya):
+    assert api.job(api.put(one, {"values": {"channel": "C2", "updates": ""}}))["error"] == ""
+    thread.integration.refresh_from_db()
+    assert thread.integration.config["updates"] == ""
+    slack.calls.clear()
+    set_human_requested(conversation, False, by=priya)
+    assert slack.sent("chat.update") and not slack.sent("chat.postMessage")
+
+
 def test_a_first_message_someone_deleted_is_not_a_problem(thread, conversation, slack, integration):
     slack.errors["chat.update"] = ["message_not_found"]
-    set_status(conversation, "resolved")
+    set_human_requested(conversation, False)
     integration.refresh_from_db()
     assert len(slack.sent("chat.postMessage")) == 1 and integration.last_error == ""
 
@@ -552,6 +572,7 @@ def test_one_slack_for_two_workspaces(thread, conversation, slack, priya):
 def refused(conversation, slack, words="Not sent"):
     (whisper,) = slack.sent("chat.postEphemeral")
     assert whisper["user"] == "U9" and whisper["thread_ts"] == "100.1" and words in whisper["text"]
+    assert "your Slack email isn't one" in whisper["text"]
     assert not conversation.messages.filter(sender="agent").exists()
     assert slack.sent("reactions.add") == []
 
@@ -625,7 +646,7 @@ def test_the_buttons_act_as_the_teammate(thread, conversation, slack, priya):
     assert post_action(pressed("resolve")).status_code == 200
     conversation.refresh_from_db()
     assert conversation.status == Conversation.Status.RESOLVED
-    assert "Resolved by Priya" in slack.sent("chat.postMessage")[0]["text"]
+    assert "Resolved: Maya" in text_of(slack.sent("chat.update")[0])
     post_action(pressed("reopen"))
     post_action(pressed("to_ai"))
     conversation.refresh_from_db()

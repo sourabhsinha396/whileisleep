@@ -15,7 +15,8 @@ export const styles = `
 }
 /* Bright colours carry dark text, so what sits behind it is lightened instead of darkened. */
 .od.bright { --od-deep: color-mix(in srgb, var(--od-color) 75%, #fff); --od-track: rgba(255,255,255,.3); }
-.od { --od-danger: #b91c1c; --od-idle: #e9edf3; --od-wash: rgba(15,23,42,.06); }
+.od { --od-danger: #b91c1c; --od-idle: #e9edf3; --od-wash: rgba(15,23,42,.06); --od-bubble: #f1f4f8; }
+.od.dark { --od-bubble: #283142; }
 /* Dark: the same tokens, and the workspace's colour lightened where it is text. Important,
    because the light one is set on the element itself. */
 .od.dark { --od-soft: color-mix(in srgb, var(--od-color) 24%, #1c2230); --od-ink: color-mix(in srgb, var(--od-color) 45%, #fff) !important;
@@ -39,14 +40,14 @@ button { font: inherit; }
 
 /* Panel */
 .panel { position: fixed; right: 20px; bottom: 86px; width: 380px; height: min(640px, calc(100vh - 110px));
-  background: var(--od-bg); border-radius: 16px; z-index: 2147483647; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--od-surface); border-radius: 16px; z-index: 2147483647; display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 24px 64px -12px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.06);
   transform-origin: bottom right; animation: od-open .24s cubic-bezier(.2,.8,.2,1); }
 .panel[hidden] { display: none; }
 @media (max-width: 480px) { .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
 @keyframes od-open { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes od-pop { from { opacity: 0; transform: rotate(-30deg) scale(.6); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .panel, .launcher svg, .msg, .emoji, .uploading { animation: none !important; } .launcher { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .panel, .launcher svg, .msg, .emoji, .uploading, .starters { animation: none !important; } .launcher { transition: none; } }
 
 /* Header */
 .head { position: relative; color: var(--od-on); padding: 14px 12px 12px;
@@ -73,8 +74,16 @@ button { font: inherit; }
 /* Keeps its place, so the faces stay in the middle. */
 .icon-btn[hidden] { visibility: hidden; }
 
+/* The workspace's name, and who answers. */
+.head-title { position: relative; z-index: 1; text-align: center; margin-top: 8px; }
+.head-title strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+.head-status { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px; font-size: 12px;
+  color: color-mix(in srgb, currentColor 80%, transparent); }
+.head-status .live { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px color-mix(in srgb, #22c55e 30%, transparent); }
+.minimal .head-status { color: var(--od-muted); }
+
 /* Tabs */
-.tabs { position: relative; z-index: 1; display: flex; gap: 3px; margin-top: 12px; padding: 3px; border-radius: 999px; background: var(--od-track); }
+.tabs { position: relative; z-index: 1; display: flex; gap: 3px; margin-top: 14px; padding: 3px; border-radius: 999px; background: var(--od-track); }
 .tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 10px; border: 0;
   border-radius: 999px; background: none; cursor: pointer; color: color-mix(in srgb, var(--od-on) 85%, transparent); font-size: 13px; font-weight: 600; transition: background .15s, color .15s; }
 .tabs button svg { width: 15px; height: 15px; }
@@ -111,11 +120,11 @@ button { font: inherit; }
   background: var(--od-soft); color: var(--od-ink); }
 .av svg { width: 15px; height: 15px; }
 .av.none { background: none; }
+.av.brand { background: var(--od-color); color: var(--od-on); font-size: 10px; }
 .pic { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #fff; }
 .who time { font-weight: 400; opacity: .8; }
 .who { font-size: 11.5px; color: var(--od-muted); margin: 0 4px 4px; display: flex; gap: 6px; align-items: center; font-weight: 500; }
-.bubble { background: var(--od-surface); padding: 10px 14px; border-radius: 18px; border-bottom-left-radius: 6px; overflow-wrap: anywhere;
-  box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 0 0 1px var(--od-border); }
+.bubble { background: var(--od-bubble); padding: 10px 14px; border-radius: 18px; border-bottom-left-radius: 6px; overflow-wrap: anywhere; }
 .me .bubble { background: var(--od-color); color: var(--od-on); box-shadow: none; border-radius: 18px; border-bottom-right-radius: 6px; }
 .bubble p, .bubble ul, .bubble ol { margin: 0 0 6px; } .bubble > :last-child { margin-bottom: 0; }
 .bubble ul, .bubble ol { padding-left: 20px; list-style: revert; }
@@ -149,13 +158,21 @@ button { font: inherit; }
 .rate button[aria-pressed="true"] svg { fill: currentColor; fill-opacity: .2; }
 @keyframes od-blink { 0%, 80%, 100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-2px); } }
 
+/* An empty chat: a few help articles under the greeting, in line with the bubbles. */
+.starters { margin: 4px 0 0 36px; animation: od-in .25s ease-out; }
+.starters:empty { display: none; }
+.starters-label { font-size: 11.5px; font-weight: 600; color: var(--od-muted); margin: 0 2px 6px; }
+.starters .article-row { padding: 10px 14px; font-size: 13.5px; }
+
 /* Composer */
-.compose { position: relative; margin: 4px 12px 6px; background: var(--od-surface); border-radius: 18px;
-  box-shadow: 0 0 0 1px var(--od-border), 0 2px 8px rgba(15,23,42,.05); transition: box-shadow .15s; }
-.compose:focus-within { box-shadow: 0 0 0 1.5px var(--od-color), 0 0 0 5px color-mix(in srgb, var(--od-color) 14%, transparent); }
+.compose { position: relative; margin: 4px 12px 8px; background: var(--od-surface); border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--od-border), 0 1px 3px rgba(15,23,42,.04); transition: box-shadow .15s; }
+.compose:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--od-fg) 28%, transparent), 0 1px 3px rgba(15,23,42,.06); }
 .compose[hidden] { display: none; }
-.compose-row { display: flex; align-items: flex-end; gap: 1px; padding: 5px 5px 5px 14px; }
-.compose textarea { flex: 1; min-width: 0; resize: none; border: 0; margin: 0; padding: 6px 4px 6px 0; font: inherit; line-height: 21px; max-height: 120px;
+.compose-row { display: flex; padding: 12px 14px 2px; }
+.compose-tools { display: flex; align-items: center; gap: 1px; padding: 2px 8px 8px; }
+.compose-tools .send { margin-left: auto; }
+.compose textarea { flex: 1; min-width: 0; resize: none; border: 0; margin: 0; padding: 0; font: inherit; line-height: 21px; max-height: 120px;
   outline: none !important; background: transparent; color: inherit; scrollbar-width: thin; }
 .compose textarea::placeholder { color: var(--od-muted); }
 .tool { flex: none; width: 32px; height: 33px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--od-muted); cursor: pointer;
@@ -166,7 +183,7 @@ button { font: inherit; }
   display: grid; place-items: center; transition: transform .15s, background .15s, color .15s; }
 .send svg { width: 17px; height: 17px; }
 .send:hover:not(:disabled) { transform: scale(1.06); }
-.send:disabled { background: var(--od-idle); color: var(--od-muted); cursor: default; }
+.send:disabled { background: none; color: color-mix(in srgb, var(--od-muted) 70%, transparent); cursor: default; }
 .emoji { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 3; display: grid; grid-template-columns: repeat(8, 34px); padding: 8px;
   background: var(--od-surface); border-radius: 16px; box-shadow: 0 12px 32px -8px rgba(15,23,42,.28), 0 0 0 1px var(--od-border); animation: od-in .15s ease-out; }
 .emoji[hidden] { display: none; }

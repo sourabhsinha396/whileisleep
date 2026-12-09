@@ -251,3 +251,18 @@ and goes away while the organization's plan is active. It comes back if the plan
 Existing workspaces keep what they have.
 
 **Why.** It is the look we want people to see first.
+
+## 2026-12-09: Calmer header patterns, a white header, and a welcome screen
+
+**Decision.** The header patterns are geometric: triangles, leaves, dots, grid, lines, waves, honeycomb, arcs, cubes
+and circuit. Stars, night, chat, confetti, bubbles, petals, hexagons and diamonds are gone; workspaces that had one
+get the nearest new pattern. A Minimal option makes the header white, with the color kept for the logo, the send
+button and the visitor's words. An empty chat offers up to three help articles under the
+greeting. The AI's messages carry the workspace's logo instead of a robot icon. The header shows the
+workspace's name and a short line: "Questions? Chat with us.", or who replies when the AI is off. Messages sit on white, the AI's in soft grey bubbles without outlines. The message
+box gives the text its own line, with emoji, files and send below it. Five muted colors (slate teal, ink, sage,
+mulberry, clay) join the list.
+
+**Why.** The widget should look as finished as the site it sits on. Playful shapes such as a heart suit few
+businesses, and a robot icon says less than the company's own mark. Visitors expect a chat to be answered by AI
+now, so the messages don't label it.

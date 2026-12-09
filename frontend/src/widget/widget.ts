@@ -21,7 +21,6 @@ const ICONS = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
-  bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
@@ -82,6 +81,8 @@ export class Widget {
   private composer!: Composer;
   // The newest message already on screen; only later ones slide in.
   private shownId = 0;
+  // A few help articles for an empty chat, fetched once.
+  private popular?: Promise<{ id: number; title: string }[]>;
 
   // Resolves once the panel is built; calls made before then wait for it.
   private ready: Promise<void>;
@@ -310,7 +311,7 @@ export class Widget {
       tab.dataset.tab = id;
       tabs.appendChild(tab);
     }
-    head.append(headRow, tabs);
+    head.append(headRow, this.title(), tabs);
 
     const body = div("body");
     body.setAttribute("aria-live", "polite");
@@ -540,6 +541,7 @@ export class Widget {
     const atEnd = isAtEnd(body);
     body.replaceChildren();
     body.appendChild(this.renderMessage({ sender: "bot", body: this.config.greeting, author_name: "", a2ui: null }));
+    if (!this.messages.length) body.appendChild(this.starters());
     this.messages.forEach((message, i) => {
       const row = this.renderMessage(message, this.messages[i - 1], this.messages[i + 1]);
       if (message.id > this.shownId) row.classList.add("new");
@@ -549,6 +551,58 @@ export class Widget {
     const activity = this.activity();
     if (activity) body.appendChild(activity);
     body.scrollTop = down || atEnd ? body.scrollHeight : at;
+  }
+
+  /** Under the greeting of an empty chat: a few help articles to start from, if there are any. */
+  private starters(): HTMLElement {
+    const articles = div("starters");
+    this.popular ??= this.api.articles("").catch(() => []);
+    this.popular.then((rows) => {
+      if (!rows.length) return;
+      const label = div("starters-label");
+      label.textContent = "Popular articles";
+      const list = div("articles");
+      for (const row of rows.slice(0, 3)) {
+        const item = button("article-row", "", () => {
+          this.switchTab("help");
+          this.api.article(row.id).then((a) => this.showArticle(a)).catch(() => {});
+        });
+        const txt = div("txt");
+        const strong = document.createElement("strong");
+        strong.textContent = row.title;
+        txt.appendChild(strong);
+        item.appendChild(txt);
+        item.insertAdjacentHTML("beforeend", ICONS.chevronRight);
+        list.appendChild(item);
+      }
+      articles.replaceChildren(label, list);
+    });
+    return articles;
+  }
+
+  /** Under the faces: the workspace's name, and who answers. */
+  private title(): HTMLElement {
+    const title = div("head-title");
+    const name = document.createElement("strong");
+    name.textContent = this.config.name;
+    const status = div("head-status");
+    if (this.config.ai_enabled) {
+      const live = document.createElement("span");
+      live.className = "live";
+      status.appendChild(live);
+    }
+    status.append(this.answeredBy());
+    title.append(name, status);
+    return title;
+  }
+
+  /** "Questions? Chat with us.", or with no AI, who on the team replies. */
+  private answeredBy(): string {
+    if (this.config.ai_enabled) return "Questions? Chat with us.";
+    const names = (this.config.team ?? []).map((m) => m.name.trim().split(/\s+/)[0]).filter(Boolean);
+    if (!names.length) return "The team replies here";
+    if (names.length === 1) return `${names[0]} replies here`;
+    return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} reply here`;
   }
 
   /** Dots while a reply is coming: the AI's current step, or a teammate typing. */
@@ -684,12 +738,13 @@ export class Widget {
     return a;
   }
 
-  /** A bot icon for the AI agent, a photo or initials for a teammate. */
+  /** The workspace's logo (or initials) for the AI agent, a photo or initials for a teammate. */
   private avatar(sender: ChatMessage["sender"], author = "", photo = ""): HTMLElement {
     const av = div("av");
     if (sender === "bot") {
-      // The icon alone says this is the AI, so it has a name for screen readers.
-      av.innerHTML = ICONS.bot;
+      av.classList.add("brand");
+      av.textContent = initialsOf(this.config.name);
+      if (this.config.logo_url) av.appendChild(picture(this.config.logo_url));
       av.setAttribute("role", "img");
       av.setAttribute("aria-label", "AI assistant");
     } else {

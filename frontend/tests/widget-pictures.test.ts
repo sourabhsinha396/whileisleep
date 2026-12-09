@@ -51,6 +51,12 @@ describe("the widget's pictures", () => {
     expect(bot.querySelector("img")).toBeNull();
   });
 
+  it("shows the workspace's logo, not a teammate's photo, next to the AI's words", async () => {
+    const { bot } = await start({ logo: LOGO, photo: PHOTO });
+    expect(bot.querySelector("img")!.getAttribute("src")).toBe(LOGO);
+    expect(bot.getAttribute("aria-label")).toBe("AI assistant");
+  });
+
   it("shows initials without them", async () => {
     const { team, teammate } = await start();
     expect(team.querySelector("img")).toBeNull();

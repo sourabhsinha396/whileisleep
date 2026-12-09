@@ -72,14 +72,17 @@ export class Composer {
       this.add(files);
     });
 
+    // The text has the whole width; emoji, files and send sit on a row under it.
     const row = div("compose-row");
-    row.append(input, this.emojiButton());
-    if (options.uploads) row.append(this.attachButton());
+    row.append(input);
+    const tools = div("compose-tools");
+    tools.append(this.emojiButton());
+    if (options.uploads) tools.append(this.attachButton());
     this.sendButton = button("send", "", () => this.trySend());
     this.sendButton.innerHTML = ICONS.send;
     this.sendButton.setAttribute("aria-label", "Send");
-    row.append(this.sendButton);
-    this.el.append(this.emoji, this.files, row, this.counter);
+    tools.append(this.sendButton);
+    this.el.append(this.emoji, this.files, row, tools, this.counter);
     this.refresh();
   }
 

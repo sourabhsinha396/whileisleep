@@ -1,18 +1,29 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Copy, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button, ErrorText, Notice, PageHeader } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace-context";
 import { api } from "@/lib/api";
+import { identityPrompt } from "@/lib/install";
 
 export default function IdentityPage() {
   const { workspace } = useWorkspace();
+  const [copied, setCopied] = useState(false);
+  // Workspace pages render only in the browser (the layout waits for the API first).
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
     <>
       <PageHeader title="Verified identity" docs="verified-identity" description="Prove to the agent's tools who your signed-in visitors are." />
-      <div className="mx-auto max-w-3xl p-8">
+      <div className="mx-auto max-w-3xl space-y-4 p-8">
         {workspace.role === "owner" ? <IdentitySecret /> : <Notice>Only the workspace&apos;s owners can see this secret.</Notice>}
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Building with an AI coding tool?
+          <Button variant="secondary" onClick={() => navigator.clipboard.writeText(identityPrompt(origin)).then(() => setCopied(true))}>
+            <Sparkles size={15} /> {copied ? "Copied" : "Copy as a prompt"}
+          </Button>
+          It names the secret&apos;s environment variable, not the secret.
+        </p>
       </div>
     </>
   );

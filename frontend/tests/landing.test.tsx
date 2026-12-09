@@ -9,7 +9,7 @@ import { LogoMark } from "@/components/ui";
 import { SiteHeader } from "@/components/site-header";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { HOME_QUESTIONS, PRICING_QUESTIONS } from "@/lib/faq";
-import { installPrompt } from "@/lib/install";
+import { identityPrompt, installPrompt } from "@/lib/install";
 
 function render(node: React.ReactNode): HTMLElement {
   const root = document.createElement("div");
@@ -75,6 +75,13 @@ it("the install prompt allows a CSP change and points to the install page as Mar
   expect(prompt).toContain('<script src="https://chat.example.com/widget.js" data-workspace="ws_1" async></script>');
   expect(prompt).toContain("allow https://chat.example.com in script-src and connect-src");
   expect(prompt).toContain("follow https://chat.example.com/docs/install.md");
+});
+
+it("the identity prompt names the secret's environment variable and points to the docs", () => {
+  const prompt = identityPrompt("https://chat.example.com");
+  expect(prompt).toContain("WHILEISLEEP_IDENTITY_SECRET");
+  expect(prompt).toContain("window.whileisleep.identify({ token })");
+  expect(prompt).toContain("https://chat.example.com/docs/verified-identity.md");
 });
 
 describe("homepage tiles", () => {

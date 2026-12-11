@@ -42,13 +42,19 @@ button { font: inherit; }
 .peek { position: fixed; right: 20px; bottom: 88px; z-index: 2147483646; width: min(300px, calc(100vw - 40px));
   animation: od-open .24s cubic-bezier(.2,.8,.2,1); transform-origin: bottom right; }
 .peek[hidden] { display: none; }
-.peek-card { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer;
-  padding: 12px 14px; border: 0; border-radius: 14px; background: var(--od-surface); color: var(--od-fg);
+.peek-card { position: relative; display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
+  padding: 12px 14px; border-radius: 14px; background: var(--od-surface); color: var(--od-fg);
   box-shadow: 0 12px 32px -8px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.06); }
 .peek-card:hover { box-shadow: 0 14px 36px -8px rgba(15,23,42,.34), 0 0 0 1px rgba(15,23,42,.1); }
+/* Clicks on the words and the picture reach the button under them; clicks on links don't. */
+.peek-open { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.peek-card > :not(.peek-open) { position: relative; pointer-events: none; }
 .peek-text { min-width: 0; flex: 1; }
 .peek-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.peek-body p, .peek-body ul, .peek-body ol { margin: 0; }
+.peek-body ul, .peek-body ol { padding-left: 20px; list-style: revert; }
+.peek-body a { pointer-events: auto; color: var(--od-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 .peek-meta { margin-top: 4px; font-size: 12px; color: var(--od-muted); }
 .peek-close { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%; padding: 5px;
   border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-muted); cursor: pointer;

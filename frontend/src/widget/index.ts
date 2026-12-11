@@ -11,7 +11,8 @@
  *   close()
  *   say(text)           say something to the visitor, e.g. as they are about to leave: it pops
  *                       up beside the closed bubble and is kept only if they reply; the same
- *                       words show once per browser tab
+ *                       words show once per browser tab. [words](https://x) is a link, and
+ *                       clicking anywhere else on it opens the chat
  *   hide() / show()     remove the bubble from pages where it would be in the way
  *   identify({ name, email, attributes })   say who the signed-in user is (shown to the team)
  *   identify({ token })   prove it: a JWT your server signed with the workspace's identity

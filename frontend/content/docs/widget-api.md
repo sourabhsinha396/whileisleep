@@ -60,7 +60,9 @@ whenChatReady(() => {
 });
 ```
 
-The same words show once per browser tab, so this can run every time the pointer leaves. Nothing shows while the chat is open. A newer message replaces the one showing. Up to 500 characters of plain text.
+The same words show once per browser tab, so this can run every time the pointer leaves. Nothing shows while the chat is open. A newer message replaces the one showing. Up to 500 characters.
+
+Write a link as `[Compare our plans](https://example.com/pricing)`. It opens in a new tab. Keep the message short: only the first three lines show beside the button.
 
 > [!TIP]
 > Phones have no pointer to leave the window. Call `say()` at another moment there, for example after some time on a pricing page.

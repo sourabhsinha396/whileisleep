@@ -76,7 +76,7 @@ describe("the pop-up beside the launcher", () => {
     fakeServer([message(2, "agent", "Hello there")]);
     const { widget, peek } = await startWidget();
 
-    peek().querySelector<HTMLElement>(".peek-card")!.click();
+    peek().querySelector<HTMLElement>(".peek-open")!.click();
     expect(peek().hidden).toBe(true);
     widget.toggle(false);
     expect(peek().hidden).toBe(true);
@@ -112,6 +112,22 @@ describe("whileisleep.say()", () => {
     expect(peek().querySelector(".peek-meta")!.textContent).toMatch(/^Acme · now$/);
     expect(badge()).toBe("1");
     expect(root.querySelector(".body")!.textContent).toContain(SAID);
+  });
+
+  it("can have a link, which opens the page and not the chat", async () => {
+    fakeServer();
+    const { widget, peek, peekText } = await startWidget();
+
+    await widget.say("[Compare our plans](https://example.com/pricing) first.");
+
+    expect(peekText()).toBe("Compare our plans first.");
+    const link = peek().querySelector<HTMLAnchorElement>(".peek-body a")!;
+    expect(link.href).toBe("https://example.com/pricing");
+    expect(link.target).toBe("_blank");
+    expect(link.closest("button")).toBeNull();
+    link.addEventListener("click", (event) => event.preventDefault());
+    link.click();
+    expect(peek().hidden).toBe(false);
   });
 
   it("is sent with the visitor's reply, then comes back as a kept message", async () => {

@@ -543,15 +543,19 @@ export class Widget {
     if (!peek) return;
     const { message, said } = peek;
     const name = message?.author_name || this.config.name;
-    const card = button("peek-card", "", () => this.toggle(true));
-    card.setAttribute("aria-label", `Open chat: new message from ${name}`);
+    // The button lies under the words, not around them: a link can't be inside a button.
+    const card = div("peek-card");
+    const open = button("peek-open", "", () => this.toggle(true));
+    open.setAttribute("aria-label", `Open chat: new message from ${name}`);
     const text = div("peek-text");
     const body = div("peek-body");
-    body.textContent = said ? said.body : message.body || fileLabel(message);
+    const words = said ? said.body : message.body;
+    if (words) body.append(...formatText(words, this.config.website || undefined));
+    else if (message) body.textContent = fileLabel(message);
     const meta = div("peek-meta");
     meta.textContent = `${name} · ${ago(said ? said.at : Date.parse(message.created_at))}`;
     text.append(body, meta);
-    card.append(said || message.sender === "bot" ? this.avatar("bot") : this.avatar(message.sender, message.author_name, message.author_photo), text);
+    card.append(open, said || message.sender === "bot" ? this.avatar("bot") : this.avatar(message.sender, message.author_name, message.author_photo), text);
     const close = button("peek-close", "", () => {
       if (said) said.dismissed = true;
       else writeStored(this.api.key, "peeked", String(message.id));

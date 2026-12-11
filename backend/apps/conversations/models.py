@@ -91,6 +91,8 @@ class Conversation(models.Model):
     human_requested = models.BooleanField(default=False)
     # A visitor message the team hasn't opened yet.
     unread = models.BooleanField(default=True)
+    # A rule told the team about this chat and nobody has opened it yet. The AI keeps answering.
+    team_notified = models.BooleanField(default=False, db_default=False)
     # Labels set by rules ("exam-request") or the team.
     tags = models.JSONField(default=list, blank=True)
     # What we learned in this conversation (order_number, topic), same shape as

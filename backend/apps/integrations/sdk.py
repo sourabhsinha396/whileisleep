@@ -17,6 +17,7 @@ from apps.conversations.signals import (
     REOPENED,
     RESOLVED,
     STARTED,
+    TEAM_NOTIFIED,
     Event,
 )
 
@@ -43,6 +44,7 @@ __all__ = [
     "REOPENED",
     "RESOLVED",
     "STARTED",
+    "TEAM_NOTIFIED",
     "BadRequest",
     "Connection",
     "Conversation",

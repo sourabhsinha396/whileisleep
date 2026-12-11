@@ -9,6 +9,7 @@ from apps.integrations.sdk import (
     REOPENED,
     RESOLVED,
     STARTED,
+    TEAM_NOTIFIED,
     Event,
     Message,
     Option,
@@ -21,6 +22,7 @@ from apps.integrations.sdk import (
 TYPES = {
     STARTED: "conversation.started",
     PERSON_REQUESTED: "conversation.needs_person",
+    TEAM_NOTIFIED: "conversation.team_notified",
     RESOLVED: "conversation.resolved",
     REOPENED: "conversation.reopened",
     AI_RESUMED: "conversation.returned_to_ai",
@@ -31,6 +33,7 @@ MESSAGE_CREATED, NOTE_CREATED = "message.created", "note.created"
 CHOICES = (
     Option("conversation.started", "A chat starts"),
     Option("conversation.needs_person", "A chat needs a person"),
+    Option("conversation.team_notified", "A rule notifies your team"),
     Option("contact.updated", "A visitor leaves their name, email or phone"),
     Option("conversation.resolved", "A chat is resolved"),
     Option("conversation.reopened", "A chat is reopened"),
@@ -38,7 +41,9 @@ CHOICES = (
     Option(MESSAGE_CREATED, "Every message"),
     Option(NOTE_CREATED, "Every internal note"),
 )
-DEFAULT = "conversation.started,conversation.needs_person,contact.updated,conversation.resolved"
+DEFAULT = (
+    "conversation.started,conversation.needs_person,conversation.team_notified,contact.updated,conversation.resolved"
+)
 
 FROM = {Message.Sender.VISITOR: "visitor", Message.Sender.BOT: "ai", Message.Sender.AGENT: "teammate"}
 
@@ -59,7 +64,7 @@ def build(event: Event) -> dict:
         data["message"] = message_out(event.message)
     if event.by:
         data["by"] = person_out(event.by)
-    # "reason" a person is needed, which details "changed".
+    # "reason" a person is needed or the team was told, which details "changed".
     data |= event.data
     return {
         "id": f"msg_{event.id}",

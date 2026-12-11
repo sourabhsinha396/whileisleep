@@ -272,6 +272,8 @@ export interface ConversationRow {
   status: "open" | "resolved" | "spam";
   unread: boolean;
   human_requested: boolean;
+  /** A rule told the team about it, and nobody has opened it yet. */
+  team_notified: boolean;
   tags: string[];
   attributes: Attribute[];
   assignee_id: number | null;
@@ -405,7 +407,6 @@ export interface Rule {
   /** When it applies and what it does; see lib/rules.ts. */
   conditions: Condition;
   actions: Action[];
-  also_when_human: boolean;
   match_count: number;
   last_matched_at: string | null;
 }

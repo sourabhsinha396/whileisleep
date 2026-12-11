@@ -13,14 +13,14 @@ MCP servers), rules and playbooks, which work with any system.
 
 ```python
 from apps.integrations.sdk import (
-    PERSON_REQUESTED, Connection, Field, Plugin, PluginError, inbox_url, request,
+    PERSON_REQUESTED, TEAM_NOTIFIED, Connection, Field, Plugin, PluginError, inbox_url, request,
 )
 
 
 class PagerPlugin(Plugin):
     id = "pager"
     name = "Pager"
-    description = "Pages whoever is on call when a chat needs a person."
+    description = "Pages whoever is on call when a chat needs the team."
     icon = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10'/></svg>"
     connect_fields = (Field("key", "API key", kind="secret"),)
     settings_fields = (Field("level", "Level", default="high"),)
@@ -33,7 +33,7 @@ class PagerPlugin(Plugin):
         return Connection(account_id=me["id"], account_name=me["team"], credentials={"key": values["key"]})
 
     def wants(self, integration, event):
-        return event.name == PERSON_REQUESTED
+        return event.name in (PERSON_REQUESTED, TEAM_NOTIFIED)
 
     def deliver(self, integration, event):
         answer = request(
@@ -68,6 +68,10 @@ describes every method.
 | **Remember** which chat a thread over there belongs to | `sdk.link_thread`, `thread_of`, `find_thread` |
 | **Have several connections** in a workspace, or a log of what was sent | `many`, `keeps_log` |
 | **Need something from whoever runs the server** | `server_options`: `PLUGIN_<ID>_<NAME>` in `.env` |
+
+`PERSON_REQUESTED` and `TEAM_NOTIFIED` are how the team is told about a chat: the first when only a person will answer,
+the second when a rule wants them to know while the AI goes on. Both have a `reason`. A plugin that tells a team
+something should want both, so that people's rules reach it without being changed.
 
 ## Rules
 

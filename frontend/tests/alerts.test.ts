@@ -7,6 +7,7 @@ const row = (id: number, minute: number, more = {}) => ({
   status: "open" as const,
   unread: true,
   human_requested: true,
+  team_notified: false,
   last_message_at: `2026-11-25T10:0${minute}:00Z`,
   ...more,
 });
@@ -38,6 +39,8 @@ describe("AlertTracker", () => {
   it("leaves chats to the AI while it answers them", () => {
     expect(started().changed(row(1, 2, { human_requested: false }), true)).toBe(false);
     expect(started().changed(row(1, 2, { human_requested: false }), false)).toBe(true);
+    // A rule told the team, though the AI answers.
+    expect(started().changed(row(1, 2, { human_requested: false, team_notified: true }), true)).toBe(true);
   });
 
   it("ignores read and resolved chats", () => {

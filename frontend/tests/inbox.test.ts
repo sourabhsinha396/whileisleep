@@ -8,6 +8,7 @@ function row(id: number, last: string, status: ConversationRow["status"] = "open
     status,
     unread: false,
     human_requested: false,
+    team_notified: false,
     tags: [],
     attributes: [],
     assignee_id: null,

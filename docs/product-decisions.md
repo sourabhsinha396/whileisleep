@@ -4,6 +4,21 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-11: A rule can notify the team while the AI keeps answering
+
+**Decision.** In a rule, the team gets nothing, a notification, or the chat. Notify tells them in the inbox and in
+everything connected, and the AI keeps answering. There is no choice of integration, and the AI doesn't choose either.
+
+**Why.** Handing off was the only way to get the team's attention, and it stops the AI. Telling everything connected
+means a new integration reaches existing rules by itself.
+
+## 2026-12-11: Once a person has a chat, rules stop too
+
+**Decision.** The option to run a rule after a person took over is gone. Once a person has the chat, no rule runs and
+the AI stays quiet, until the team hands it back.
+
+**Why.** It is wasteful once a person is assigned the chat, and its wording was confusing.
+
 ## 2026-12-08: The About page shows who makes it, and a few decisions
 
 **Decision.** The About page says who is behind whileisleep, with a photo, and quotes three to five of the most

@@ -44,7 +44,9 @@ export function TeamAlerts({ workspace }: { workspace: Workspace }) {
         }
         if (!alertOn("popup")) return;
         try {
-          const popup = new Notification(waitsForTeam(row, aiEnabled) ? `${row.visitor.name} needs a person` : `New message from ${row.visitor.name}`, {
+          const needsPerson = row.human_requested || !aiEnabled;
+          const title = needsPerson ? `${row.visitor.name} needs a person` : row.team_notified ? `Worth a look: ${row.visitor.name}` : `New message from ${row.visitor.name}`;
+          const popup = new Notification(title, {
             body: plainText(row.preview),
             tag: `whileisleep-${row.id}`,
             silent: true, // our chime is the sound, or none was wanted

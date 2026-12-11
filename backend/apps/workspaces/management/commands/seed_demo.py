@@ -81,7 +81,6 @@ WORKSPACES = [
                         "text": "Thanks! We'll try to add {message.data.exam_name} within 12 hours, and we'll reply here once it's live.",
                     },
                 ],
-                "also_when_human": True,
             },
         ],
         "playbooks": [

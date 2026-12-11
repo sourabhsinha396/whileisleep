@@ -178,9 +178,10 @@ function Inbox() {
                       <CircleCheck size={16} className="shrink-0 text-success" aria-label="Resolved" />
                     ) : null}
                   </span>
-                  {((row.human_requested && row.status === "open") || row.tags.length > 0) && (
+                  {(((row.human_requested || row.team_notified) && row.status === "open") || row.tags.length > 0) && (
                     <span className="mt-1.5 flex flex-wrap gap-1">
                       {row.human_requested && row.status === "open" && <Badge tone="warning">Needs a person</Badge>}
+                      {row.team_notified && !row.human_requested && row.status === "open" && <Badge tone="primary">Worth a look</Badge>}
                       {row.tags.map((tag) => (
                         <Badge key={tag} tone="primary">
                           {tag}

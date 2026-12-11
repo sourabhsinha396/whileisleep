@@ -92,6 +92,110 @@ def test_a_conversation_a_person_took_over_is_left_alone(llm):
     assert fake.requests == []
 
 
+# --- A rule that hands off still tells the visitor what happens next ---
+
+
+def enroll_rule(workspace):
+    return RuleFactory(workspace=workspace, keywords=["enroll"], instruct="Ask for their email.", handoff=True)
+
+
+def test_a_rule_that_instructs_and_hands_off_gets_its_one_reply(llm):
+    workspace = workspace_with_llm()
+    rule = enroll_rule(workspace)
+    visitor = VisitorFactory(workspace=workspace)
+    fake = llm(final("We're adding it now. What's your email?"))
+
+    send(visitor, "I'd like to enroll")
+    send(visitor, "hello?")
+
+    first, second = Turn.objects.order_by("id")
+    assert first.stage == Turn.Stage.AI and first.rule == rule
+    assert first.reply.body == "We're adding it now. What's your email?"
+    prompt = fake.requests[0]["messages"][0]["content"]
+    assert "Ask for their email." in prompt and "already been handed to a teammate" in prompt
+    # After that one reply, the team has it.
+    assert second.stage == Turn.Stage.NONE and len(fake.requests) == 1
+    assert Conversation.objects.get().human_requested
+
+
+@pytest.mark.parametrize("email", ["", "sofia@example.com"])
+def test_a_rule_that_only_hands_off_says_a_teammate_will_reply(llm, email):
+    workspace = workspace_with_llm()
+    rule = RuleFactory(workspace=workspace, keywords=["lawyer"], handoff=True)
+    fake = llm()
+    send(VisitorFactory(workspace=workspace, email=email), "my lawyer will call")
+    turn = only_turn()
+    assert turn.stage == Turn.Stage.RULE and turn.rule == rule and fake.requests == []
+    assert "teammate will reply" in turn.reply.body
+    # Asked for an email only when we have none.
+    assert bool(turn.reply.form) == (not email)
+
+
+def test_with_the_ai_off_an_instructing_hand_off_says_a_teammate_will_reply(llm):
+    workspace = workspace_with_llm(ai_enabled=False)
+    enroll_rule(workspace)
+    fake = llm()
+    send(VisitorFactory(workspace=workspace), "I'd like to enroll")
+    assert "teammate will reply" in only_turn().reply.body and fake.requests == []
+
+
+def test_when_the_model_fails_after_a_hand_off_the_visitor_hears_a_teammate_will_reply(llm):
+    workspace = workspace_with_llm()
+    enroll_rule(workspace)
+    llm(ProviderError("The API key was rejected.", 401))
+    send(VisitorFactory(workspace=workspace), "I'd like to enroll")
+    turn = only_turn()
+    assert turn.stage == Turn.Stage.FALLBACK and "teammate will reply" in turn.reply.body
+
+
+def handed_off_then_second_message(workspace):
+    """The visitor wrote again before the reply to their first message was written."""
+    conversation = ConversationFactory(workspace=workspace, human_requested=True)
+    first = MessageFactory(conversation=conversation, body="I'd like to enroll")
+    second = MessageFactory(conversation=conversation, body="in Network+")
+    Recorder(conversation, second).finish(Turn.Stage.NONE)
+    return conversation, first
+
+
+def test_a_quick_second_message_does_not_cost_the_reply_after_a_hand_off(llm):
+    conversation, first = handed_off_then_second_message(workspace_with_llm())
+    llm(final("What's your email?"))
+    assert bot.reply(conversation.id, "Ask for their email.", first.id).body == "What's your email?"
+
+
+def test_the_ai_steps_aside_when_a_teammate_answers_first(llm, monkeypatch):
+    conversation, first = handed_off_then_second_message(workspace_with_llm())
+    fake = llm(final("What's your email?"))
+    complete = fake.complete
+
+    def slow_model(*args):
+        MessageFactory(conversation=conversation, sender=Message.Sender.AGENT, body="Hi, I can help.")
+        return complete(*args)
+
+    monkeypatch.setattr(providers, "complete", slow_model)
+    assert bot.reply(conversation.id, "Ask for their email.", first.id) is None
+    assert not conversation.messages.filter(sender=Message.Sender.BOT).exists()
+
+
+# --- A rule that notifies: the team hears of it and the AI goes on ---
+
+
+def test_a_rule_that_notifies_lets_the_ai_go_on(llm):
+    workspace = workspace_with_llm()
+    RuleFactory(workspace=workspace, keywords=["enroll"], instruct="Ask for their email.", notify=True)
+    visitor = VisitorFactory(workspace=workspace)
+    fake = llm(final("What's your email?"), final("About an hour."))
+
+    send(visitor, "I'd like to enroll")
+    send(visitor, "how long will it take?")
+
+    assert [t.reply.body for t in Turn.objects.order_by("id")] == ["What's your email?", "About an hour."]
+    prompt = fake.requests[0]["messages"][0]["content"]
+    assert "Ask for their email." in prompt and "team has been told" in prompt
+    conversation = Conversation.objects.get()
+    assert conversation.team_notified and conversation.unread and not conversation.human_requested
+
+
 # --- Stage 3: limits ---
 
 

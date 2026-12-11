@@ -12,6 +12,8 @@ from django.dispatch import Signal
 STARTED = "started"  # a new conversation; its first message follows
 MESSAGE = "message"  # someone wrote; `message` is set, and may be an internal note
 PERSON_REQUESTED = "person_requested"  # handed to the team; data["reason"] says why
+# The team should know about it, and the AI keeps answering; data["reason"] says why.
+TEAM_NOTIFIED = "team_notified"
 RESOLVED = "resolved"
 REOPENED = "reopened"
 AI_RESUMED = "ai_resumed"  # a teammate gave the conversation back to the AI

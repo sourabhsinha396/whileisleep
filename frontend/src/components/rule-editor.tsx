@@ -32,7 +32,6 @@ export const NEW_RULE: RuleDraft = {
   position: 0,
   conditions: { all: [{ field: "message.text", op: "contains_any", value: [] }] },
   actions: [{ type: "reply", text: "" }],
-  also_when_human: false,
 };
 
 interface Backtest {
@@ -43,6 +42,7 @@ interface Backtest {
 
 type AttributeAction = Extract<Action, { type: "set_attribute" }>;
 type ReplyMode = "reply" | "instruct" | "none";
+type TeamMode = "none" | "notify" | "handoff";
 
 /** The parts of `actions` the form edits one by one. */
 function splitActions(actions: Action[]) {
@@ -51,7 +51,7 @@ function splitActions(actions: Action[]) {
     mode: (text?.type ?? "none") as ReplyMode,
     text: text?.text ?? "",
     tag: (actions.find((a) => a.type === "tag") as { value: string } | undefined)?.value ?? "",
-    handoff: actions.some((a) => a.type === "handoff"),
+    team: (actions.find((a) => a.type === "handoff" || a.type === "notify")?.type ?? "none") as TeamMode,
     attributes: actions.filter((a): a is AttributeAction => a.type === "set_attribute"),
   };
 }
@@ -74,7 +74,7 @@ export function RuleEditor({ initial, base, onDone }: { initial: RuleDraft; base
     const list: Action[] = [];
     if (parts.tag.trim()) list.push({ type: "tag", value: parts.tag.trim() });
     list.push(...parts.attributes.filter((a) => a.key.trim()));
-    if (parts.handoff) list.push({ type: "handoff" });
+    if (parts.team !== "none") list.push({ type: parts.team });
     if (parts.mode !== "none") list.push({ type: parts.mode, text: parts.text });
     return list;
   }
@@ -167,7 +167,9 @@ export function RuleEditor({ initial, base, onDone }: { initial: RuleDraft; base
             hint={
               parts.mode === "reply"
                 ? "Sent as is; the AI doesn't answer this message. Fills in {contact.name}, {conversation.KEY} and {message.data.KEY}."
-                : "The AI still writes the answer, following this for this message only."
+                : parts.team === "handoff"
+                  ? "The AI writes this one reply, then your team has the chat."
+                  : "The AI still writes the answer, following this for this message only."
             }
           >
             <textarea
@@ -182,14 +184,26 @@ export function RuleEditor({ initial, base, onDone }: { initial: RuleDraft; base
           <input className={inputClass} placeholder="billing" value={parts.tag} onChange={(e) => setParts({ ...parts, tag: e.target.value })} />
         </Field>
         <AttributeRows attributes={parts.attributes} onChange={(attributes) => setParts({ ...parts, attributes })} />
-        <div className="space-y-2 text-sm">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={parts.handoff} onChange={(e) => setParts({ ...parts, handoff: e.target.checked })} /> Hand off to a person
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={d.also_when_human} onChange={(e) => set({ also_when_human: e.target.checked })} /> Also run after a
-            person took over
-          </label>
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold">Your team</p>
+          <Segmented
+            value={parts.team}
+            onChange={(team) => setParts({ ...parts, team })}
+            options={[
+              { value: "none", label: "Nothing" },
+              { value: "notify", label: "Notify" },
+              { value: "handoff", label: "Take over" },
+            ]}
+          />
+          <p className="text-xs text-muted-foreground">
+            {parts.team === "none"
+              ? "No alert from this rule. The chat is in your inbox as usual."
+              : parts.team === "notify"
+                ? "Your team hears about it in the inbox and your connected integrations. The AI keeps answering."
+                : parts.mode === "none"
+                  ? "Your team is told and the AI stops. The visitor reads that a teammate will reply, and is asked for an email if you don't have it."
+                  : "Your team is told and the AI stops answering this chat."}
+          </p>
         </div>
       </fieldset>
 

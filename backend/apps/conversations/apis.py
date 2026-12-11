@@ -114,9 +114,9 @@ def list_conversations(request, workspace_id: int, status: str = "open", mine: b
 @router.get("/workspaces/{workspace_id}/conversations/{conversation_id}", response=ConversationDetail)
 def get(request, workspace_id: int, conversation_id: int):
     conversation = get_conversation(request, workspace_id, conversation_id)
-    if conversation.unread:
-        conversation.unread = False
-        conversation.save(update_fields=["unread"])
+    if conversation.unread or conversation.team_notified:
+        conversation.unread = conversation.team_notified = False
+        conversation.save(update_fields=["unread", "team_notified"])
         # Teammates' inbox lists drop the unread dot too.
         events.conversation_changed(conversation)
     messages = list(conversation.messages.select_related("author__profile").prefetch_related("attachments"))

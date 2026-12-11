@@ -230,8 +230,12 @@ def reply(
             error = "The model gave no usable answer."
     if result is None:
         stage = Turn.Stage.FALLBACK
-        recorder.doing("retrieval")
-        result = keyword_answer(conversation, attachments.without_notes(history[-1]["content"]))
+        if conversation.human_requested:
+            # Already handed off, so what matters is that a person will answer.
+            result = teammate_is_coming(conversation)
+        else:
+            recorder.doing("retrieval")
+            result = keyword_answer(conversation, attachments.without_notes(history[-1]["content"]))
 
     if superseded(conversation, trigger):
         # They wrote again while the model was thinking: an answer to half the question would
@@ -265,10 +269,21 @@ def reply(
 
 
 def superseded(conversation: Conversation, trigger: Message | None) -> bool:
-    """Whether the visitor has sent something newer than the message being answered."""
+    """Whether this reply should step aside: the visitor has sent something newer, whose own
+    turn answers both, or a teammate has answered.
+
+    Once a person has the conversation, a newer message usually gets no reply (Stage.NONE). It
+    doesn't count, or a quick second message would cost the visitor the reply a rule asked for.
+    """
     if trigger is None:
         return False
-    return conversation.messages.filter(sender=Message.Sender.VISITOR, pk__gt=trigger.pk).exists()
+    newer = conversation.messages.filter(is_note=False, pk__gt=trigger.pk)
+    if newer.filter(sender=Message.Sender.AGENT).exists():
+        return True
+    unanswered = Turn.objects.filter(conversation=conversation, stage=Turn.Stage.NONE, trigger__isnull=False).values(
+        "trigger"
+    )
+    return newer.filter(sender=Message.Sender.VISITOR).exclude(pk__in=unanswered).exists()
 
 
 def clip(text: str, limit: int) -> str:
@@ -336,6 +351,17 @@ def conversation_facts(conversation: Conversation) -> list[str]:
         else "We don't have the visitor's email yet."
     )
     facts.extend(known_attributes(conversation))
+    if conversation.human_requested:
+        facts.append(
+            "This conversation has already been handed to a teammate, who will reply here; don't call "
+            "handoff_to_human. You write only this one reply and won't see the visitor's answer, so say "
+            "what happens next. If you need details, ask for them with a form; don't add choices."
+        )
+    elif conversation.team_notified:
+        facts.append(
+            "The team has been told about this conversation and can read it. You still answer the visitor: "
+            "hand off only if they ask for a person or you can't help."
+        )
     if visitor.current_url:
         page = f"{visitor.page_title} ({visitor.current_url})" if visitor.page_title else visitor.current_url
         facts.append(f"They are on this page: {page}.")
@@ -757,6 +783,16 @@ def call_tool(conversation: Conversation, tools: dict[str, Tool], name: str, inp
     if tool.mcp_server_id:
         return mcp_tools.run(tool, inputs)
     return http_tools.run(tool, inputs, conversation.visitor)
+
+
+def teammate_is_coming(conversation: Conversation) -> dict:
+    """What to say when a person has the conversation and the AI has nothing to add."""
+    return {
+        "reply": "Thanks! A teammate will reply here soon.",
+        "article_ids": [],
+        "offer_human": False,
+        "form": None if conversation.visitor.email else a2ui.AWAY_FORM,
+    }
 
 
 def keyword_answer(conversation: Conversation, question: str) -> dict:

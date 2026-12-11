@@ -57,7 +57,8 @@ def add_message(
         # was read, also when they answered from somewhere else (Slack).
         conversation.human_requested = True
         conversation.unread = False
-        fields += ["human_requested", "unread"]
+        conversation.team_notified = False
+        fields += ["human_requested", "unread", "team_notified"]
     conversation.save(update_fields=fields)
     events.message_added(message)
     events.conversation_changed(conversation)
@@ -102,11 +103,25 @@ def request_human(conversation: Conversation, reason: str = "") -> None:
     signals.announce(signals.PERSON_REQUESTED, conversation, data={"reason": reason})
 
 
+def notify_team(conversation: Conversation, reason: str) -> None:
+    """Tells the team about the conversation, here and in everything connected. Unlike
+    `request_human`, the AI keeps answering."""
+    conversation.team_notified = True
+    conversation.unread = True
+    conversation.save(update_fields=["team_notified", "unread"])
+    add_message(conversation, Message.Sender.SYSTEM, f"Your team was notified. Reason: {reason}", is_note=True)
+    signals.announce(signals.TEAM_NOTIFIED, conversation, data={"reason": reason})
+
+
 def set_status(conversation: Conversation, status: str, *, by=None, origin: str = "") -> None:
     if conversation.status == status:
         return
     conversation.status = status
-    conversation.save(update_fields=["status"])
+    fields = ["status"]
+    if status == Conversation.Status.RESOLVED:
+        conversation.team_notified = False
+        fields.append("team_notified")
+    conversation.save(update_fields=fields)
     events.conversation_changed(conversation)
     name = signals.RESOLVED if status == Conversation.Status.RESOLVED else signals.REOPENED
     signals.announce(name, conversation, by=by, origin=origin)

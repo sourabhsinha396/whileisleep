@@ -63,10 +63,12 @@ The technical reference: integration, security and internals. For what the produ
 - **MCP servers**: connect a Model Context Protocol server and its tools are imported next to your own.
   They arrive switched off; you turn on the ones the agent may use, and a tool whose description the
   server later changes is paused until you approve it again.
-- **Rules** run in code on each visitor message, before the AI; the first match wins.
+- **Rules** run in code on each visitor message, before the AI; the first match wins. None run once a
+  person has the conversation.
   - *Conditions* are a tree of tests joined by all / any / not, over the message, the page, attributes,
     tags and the workspace's local time: `contact.plan is pro`, `time.hour is at least 18`.
   - *Actions*: an exact reply (the AI stays quiet), a one-off instruction for the AI, a tag, a hand-off,
+    a notification (the team hears of it in the inbox and every integration, and the AI goes on),
     or an attribute to remember, which later rules can test.
   - *Try before saving*: the editor shows how many recent messages a rule would have matched.
 - **Attributes** are what you know about a visitor (email, plan) or one conversation (order number),
@@ -94,7 +96,9 @@ The technical reference: integration, security and internals. For what the produ
 ## The reply pipeline (`backend/apps/agent/pipeline.py`)
 
 1. **Rules.** A rule with a fixed reply answers on its own: no model call.
-2. **Nobody replies** if the AI is off or a person has the conversation.
+2. **Nobody replies** if the AI is off or a person has the conversation. A rule is the exception: the AI still
+   writes the one reply a rule instructs, also when that rule hands the conversation off. A rule that hands off
+   with nothing to say, or whose AI reply can't be written, tells the visitor that a teammate will reply.
 3. **Limits.** Past the daily AI cap the conversation goes to a person.
 4. **The AI.** A burst of quick messages is answered once, by the newest. A small help center goes
    into the prompt whole. A bigger one is searched first, twice: with the visitor's message, and
@@ -220,13 +224,13 @@ empty (the field defaults to `{}`), so an idle visitor's next message begins fre
   Origin (or Referer) is `SITE_URL`. The database keeps only each token's SHA-256, and a login lasts
   `DASHBOARD_SESSION_DAYS` (90). `Authorization: Bearer` still works for scripts and tests.
 - Rate limits read the client address only from proxies you declare (`TRUSTED_PROXY_COUNT`).
+- Passwords can be tried 6 times in 15 minutes for one email from one address, at the dashboard's log-in and
+  `/admin/` together (`apps/accounts/attempts.py`), and 60 times for one email from anywhere. The right password
+  starts the count of 6 again.
 - With reCAPTCHA keys set, log-in and sign-up need Google's checkbox (`apps/accounts/captcha.py`). While Google can't
   be reached nobody gets in, and after five calls without an answer no request waits for it.
 - Logging in with Google (`apps/accounts/google.py`) makes the account when there is none. With a password account of
   the same email it is linked, and that password and its logins end, as nobody checked whose email it was. Staff and
-- Passwords can be tried 6 times in 15 minutes for one email from one address, at the dashboard's log-in and
-  `/admin/` together (`apps/accounts/attempts.py`), and 60 times for one email from anywhere. The right password
-  starts the count of 6 again.
   superusers keep theirs, and are linked only for a mailbox that Google runs.
 - A forgotten password (`apps/accounts/passwords.py`) is a link by email, good once and for an hour. Using it ends all
   logins. The answer never says who has an account, and the link's secret is after its `#`, so no server logs it.

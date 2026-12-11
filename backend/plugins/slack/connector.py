@@ -22,6 +22,7 @@ from apps.integrations.sdk import (
     PERSON_REQUESTED,
     REOPENED,
     RESOLVED,
+    TEAM_NOTIFIED,
     BadRequest,
     Connection,
     Event,
@@ -70,7 +71,9 @@ SCOPES = (
 BOT_EVENTS = ("app_uninstalled", "message.channels", "message.groups", "tokens_revoked")
 
 # What a thread shows.
-SHOWN = {MESSAGE, PERSON_REQUESTED, RESOLVED, REOPENED, AI_RESUMED, CONTACT_UPDATED}
+# These start a thread, show in the channel, and say why.
+CALLS = {PERSON_REQUESTED, TEAM_NOTIFIED}
+SHOWN = {MESSAGE, *CALLS, RESOLVED, REOPENED, AI_RESUMED, CONTACT_UPDATED}
 
 # A request older (or newer) than this is refused, so a captured one can't be replayed later.
 TOLERANCE_SECONDS = 300
@@ -187,7 +190,7 @@ class SlackPlugin(Plugin):
 
     def starts(self, integration: Integration, event: Event) -> bool:
         """Whether a conversation without a thread gets one for this."""
-        if event.name == PERSON_REQUESTED:
+        if event.name in CALLS:
             return True
         if event.name != MESSAGE or event.message.sender != Message.Sender.VISITOR:
             return False
@@ -226,17 +229,17 @@ class SlackPlugin(Plugin):
             if event.message.pk > thread.data["seen"]:
                 self.post_in(integration, thread, posts.said(event.message))
             return
-        if event.name == PERSON_REQUESTED:
+        if event.name in CALLS:
             thread.data["reason"] = event.data.get("reason", "")
             thread.save(update_fields=["data"])
         # First what can be done twice without harm.
         self.update_root(integration, thread, event)
-        if caught_up and event.name == PERSON_REQUESTED:
+        if caught_up and event.name in CALLS:
             # Another try at what started the thread: its first message says so already.
             return
         if event.name in UPDATES and event.name not in self.updates(integration):
             return
-        self.post_in(integration, thread, {"text": self.line(integration, event)}, aloud=event.name == PERSON_REQUESTED)
+        self.post_in(integration, thread, {"text": self.line(integration, event)}, aloud=event.name in CALLS)
 
     def catch_up(self, integration: Integration, thread: Thread) -> bool:
         """The chat up to now, once, at the top of the thread. Whether that was just now."""
@@ -250,11 +253,16 @@ class SlackPlugin(Plugin):
 
     def line(self, integration: Integration, event: Event) -> str:
         by = f" by {text.escape(display_name(event.by))}" if event.by else ""
-        if event.name == PERSON_REQUESTED:
+        if event.name in CALLS:
             reason = text.escape(event.data.get("reason", ""))
             mention = self.mention(integration, event.conversation)
             name = text.escape(event.conversation.visitor.display_name)
-            return text.clip(f"{mention} :bell: {name} needs a person again.{' ' + reason if reason else ''}".strip())
+            what = (
+                f":bell: {name} needs a person again."
+                if event.name == PERSON_REQUESTED
+                else f":eyes: Worth a look: {name}. The AI is still answering."
+            )
+            return text.clip(f"{mention} {what}{' ' + reason if reason else ''}".strip())
         if event.name == CONTACT_UPDATED:
             what = " and ".join(event.data.get("changed", []))
             return f":bust_in_silhouette: {text.escape(event.conversation.visitor.display_name)} left their {what}"

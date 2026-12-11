@@ -72,16 +72,18 @@ def test_same_text_without_the_intent_goes_to_the_ai(llm):
     assert len(fake.requests) == 1
 
 
-def test_rule_runs_after_handoff_only_when_allowed():
+def test_no_rule_runs_once_a_person_has_the_conversation():
     workspace = WorkspaceFactory()
-    RuleFactory(workspace=workspace, name="quiet")
-    RuleFactory(workspace=workspace, name="loud", also_when_human=True, reply="Noted!", position=1)
+    rule = RuleFactory(workspace=workspace, tag="exam-request", reply="Noted!")
     widget, conversation = widget_for(workspace)
     Conversation.objects.filter(pk=conversation.pk).update(human_requested=True)
 
     sent = send(widget, workspace, "hi", intent="exam_request")
 
-    assert [m["body"] for m in sent.json()["messages"]] == ["hi", "Noted!"]
+    assert [m["body"] for m in sent.json()["messages"]] == ["hi"]
+    conversation.refresh_from_db()
+    rule.refresh_from_db()
+    assert conversation.tags == [] and rule.match_count == 0
 
 
 def test_instruction_rule_reaches_the_ai_for_that_message_only(llm):
@@ -409,7 +411,6 @@ def rule_payload(**overrides):
             {"type": "tag", "value": "exam-request"},
             {"type": "reply", "text": "We'll add {message.data.exam_name} within 12 hours."},
         ],
-        "also_when_human": True,
     } | overrides
 
 
@@ -438,6 +439,7 @@ REPLY = {"type": "reply", "text": "Hi"}
         ({"actions": []}, "at least one action"),
         ({"actions": [REPLY, {"type": "instruct", "text": "Be kind"}]}, "not both"),
         ({"actions": [REPLY, REPLY]}, "only one reply"),
+        ({"actions": [{"type": "notify"}, {"type": "handoff"}]}, "not both"),
         ({"actions": [{"type": "email_ceo"}]}, "needs a type"),
         ({"actions": [{"type": "reply", "text": "  "}]}, "needs text"),
         ({"actions": [{"type": "tag", "value": "x" * 41}]}, "needs a tag"),

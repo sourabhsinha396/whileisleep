@@ -122,8 +122,6 @@ class Rule(models.Model):
     # What it does, in order: [{"type": "tag", "value": "exam-request"}, {"type": "reply",
     # "text": "..."}]. See apps.agent.rules.
     actions = models.JSONField(default=list)
-    # Also run after a person took over the conversation (the AI is paused then).
-    also_when_human = models.BooleanField(default=False)
 
     match_count = models.PositiveIntegerField(default=0)
     last_matched_at = models.DateTimeField(null=True, blank=True)

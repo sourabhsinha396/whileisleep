@@ -19,6 +19,7 @@ export type Action =
   | { type: "instruct"; text: string }
   | { type: "tag"; value: string }
   | { type: "set_attribute"; scope: "contact" | "conversation"; key: string; value: Scalar }
+  | { type: "notify" }
   | { type: "handoff" };
 
 export type FieldKind = "text" | "number" | "boolean" | "tags" | "weekday" | "any";
@@ -41,7 +42,6 @@ export const FIELDS: FieldOption[] = [
   { id: "contact.verified", label: "Visitor is verified", kind: "boolean" },
   { id: "conversation.", label: "Conversation attribute…", kind: "any" },
   { id: "conversation.tags", label: "Tags", kind: "tags" },
-  { id: "conversation.has_human", label: "A person has the conversation", kind: "boolean" },
   { id: "time.hour", label: "Hour (0 to 23, workspace time)", kind: "number" },
   { id: "time.weekday", label: "Weekday", kind: "weekday" },
 ];
@@ -179,6 +179,8 @@ export function describeAction(action: Action): string {
       return `tag ${action.value}`;
     case "set_attribute":
       return `set ${action.scope}.${action.key} = ${action.value}`;
+    case "notify":
+      return "notify the team";
     case "handoff":
       return "hand off";
   }

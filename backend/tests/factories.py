@@ -129,7 +129,7 @@ def cond(field: str, op: str, value=None) -> dict:
 class RuleFactory(factory.django.DjangoModelFactory):
     """A rule. Pass `conditions` / `actions` as stored, or use the shorthand that covers most
     tests: intent=, keywords= (a list), page=, first=True for conditions (all must hold), and
-    reply=, instruct=, tag=, handoff=True for actions.
+    reply=, instruct=, tag=, notify=True, handoff=True for actions.
 
     With no arguments: on intent "exam_request", reply with a fixed text.
     """
@@ -143,7 +143,7 @@ class RuleFactory(factory.django.DjangoModelFactory):
     @classmethod
     def _adjust_kwargs(cls, **kwargs):
         shorthand = {key: kwargs.pop(key, None) for key in ("intent", "keywords", "page", "first")}
-        actions = {key: kwargs.pop(key, None) for key in ("reply", "instruct", "tag", "handoff")}
+        actions = {key: kwargs.pop(key, None) for key in ("reply", "instruct", "tag", "notify", "handoff")}
         if "conditions" not in kwargs:
             tests = []
             if shorthand["intent"]:
@@ -159,11 +159,13 @@ class RuleFactory(factory.django.DjangoModelFactory):
             built = []
             if actions["tag"]:
                 built.append({"type": "tag", "value": actions["tag"]})
+            if actions["notify"]:
+                built.append({"type": "notify"})
             if actions["handoff"]:
                 built.append({"type": "handoff"})
             if actions["instruct"]:
                 built.append({"type": "instruct", "text": actions["instruct"]})
-            elif actions["reply"] or not actions["handoff"]:
+            elif actions["reply"] or not (actions["handoff"] or actions["notify"]):
                 text = actions["reply"] or "Thanks! We'll try to add {message.data.exam_name} within 12 hours."
                 built.append({"type": "reply", "text": text})
             kwargs["actions"] = built

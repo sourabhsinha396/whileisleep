@@ -26,7 +26,7 @@ Good to know:
 - **Everyone in the channel can read these chats.** Only members of the whileisleep workspace can answer: the email in Slack must be the one they sign in to whileisleep with. Others get a private message saying nothing was sent, and why: their Slack email isn't a member of the workspace. People from another company's Slack, in a shared channel, can't answer.
 - Files can't be sent from Slack yet; attach them in the inbox. Visitors' files show in Slack as links.
 - Editing or deleting a message in Slack doesn't change what the visitor got.
-- With **Chats that need a person**, a thread starts when the AI, a rule or the visitor asks for one, or when the AI is off.
+- With **Chats that need a person**, a thread starts when the AI, a rule or the visitor asks for one, when a [rule](rules.md) notifies your team, or when the AI is off.
 - In a Slack Enterprise organization, install it in one workspace, not in the whole organization.
 
 ## Set it up on your own server

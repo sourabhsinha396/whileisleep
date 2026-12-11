@@ -90,6 +90,8 @@ class ConversationRow(Schema):
     status: str
     unread: bool
     human_requested: bool
+    # A rule told the team about it, and nobody has opened it yet.
+    team_notified: bool = False
     tags: list[str] = []
     attributes: list[AttributeOut] = []
     assignee_id: int | None

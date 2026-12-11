@@ -44,6 +44,7 @@ Connect one in **Integrations › Webhooks**: enter an `https://` address, choos
 |---|---|---|
 | `conversation.started` | A chat starts | `by`, if a teammate wrote first |
 | `conversation.needs_person` | The AI, a rule or the visitor asks for a person | `reason` |
+| `conversation.team_notified` | A [rule](rules.md) notifies your team; the AI keeps answering | `reason` |
 | `contact.updated` | A visitor leaves their name, email or phone in a form | `changed` |
 | `conversation.resolved`, `conversation.reopened` | It is resolved or reopened | `by`, if a teammate did it |
 | `conversation.returned_to_ai` | A teammate gives it back to the AI | `by` |

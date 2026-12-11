@@ -24,7 +24,6 @@ class RuleIn(Schema):
     # A condition tree and a list of actions; apps.agent.rules documents both.
     conditions: dict[str, Any]
     actions: list[dict[str, Any]]
-    also_when_human: bool = False
 
 
 class RuleOut(RuleIn):

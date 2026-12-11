@@ -1,11 +1,12 @@
 """Rules: decisions made in code, before (or instead of) the AI.
 
 On each visitor message the first enabled rule, by position, whose conditions hold wins,
-and its actions run in order:
+and its actions run in order. Once a person has the conversation, no rule runs:
 
     {"type": "tag", "value": "refund"}
     {"type": "set_attribute", "scope": "conversation", "key": "topic", "value": "billing"}
-    {"type": "handoff"}
+    {"type": "notify"}                                        tells the team; the AI goes on
+    {"type": "handoff"}                                       tells the team; the AI stops
     {"type": "reply", "text": "We're open 9 to 5, {contact.name}."}   the AI stays quiet
     {"type": "instruct", "text": "Offer the annual plan."}            for this answer only
 
@@ -23,7 +24,7 @@ from django.utils import timezone
 
 from apps.conversations import attributes
 from apps.conversations.models import Conversation, Message
-from apps.conversations.services import add_message, request_human
+from apps.conversations.services import add_message, notify_team, request_human
 
 from . import conditions
 from .models import Rule
@@ -31,7 +32,7 @@ from .models import Rule
 # What a condition may look at. `message.data.KEY`, `contact.KEY` and `conversation.KEY`
 # take any key; the others are the fixed names listed in context_for.
 NAMESPACES = ("message", "page", "contact", "conversation", "time")
-ACTION_TYPES = ("reply", "instruct", "tag", "set_attribute", "handoff")
+ACTION_TYPES = ("reply", "instruct", "tag", "set_attribute", "notify", "handoff")
 MAX_ACTIONS = 10
 MAX_TEXT = 4000
 MAX_TAG = 40
@@ -71,6 +72,7 @@ def context_for(conversation: Conversation, message: Message, is_first: bool, at
         **attributes.flat(conversation),
         "contact.verified": visitor.is_verified,
         "conversation.tags": list(conversation.tags or []),
+        # Always False when rules run; kept for rules saved when they could run after a hand-off.
         "conversation.has_human": conversation.human_requested,
         "message.text": message.body,
         "message.intent": message.intent,
@@ -111,7 +113,9 @@ def validate(rule_conditions, actions) -> None:
     kinds = [action["type"] for action in actions]
     if "reply" in kinds and "instruct" in kinds:
         raise InvalidRule("Use a fixed reply or an AI instruction, not both.")
-    for kind in ("reply", "instruct", "handoff"):
+    if "notify" in kinds and "handoff" in kinds:
+        raise InvalidRule("Notify the team or hand off, not both: handing off notifies them too.")
+    for kind in ("reply", "instruct", "notify", "handoff"):
         if kinds.count(kind) > 1:
             raise InvalidRule(f"A rule can have only one {kind} action.")
 
@@ -146,11 +150,12 @@ def matches(rule: Rule, context: dict) -> bool:
 
 
 def apply(conversation: Conversation, message: Message) -> Outcome:
-    """Runs the first matching rule's actions. Outcome() when none matches."""
+    """Runs the first matching rule's actions. Outcome() when none matches, or when a person
+    has the conversation: nothing automatic speaks there."""
+    if conversation.human_requested:
+        return Outcome()
     context = None
     for rule in Rule.objects.filter(workspace=conversation.workspace, enabled=True):
-        if conversation.human_requested and not rule.also_when_human:
-            continue
         if context is None:
             # Built once, and only when there is a rule to check.
             context = context_for(conversation, message, is_first_message(conversation, message))
@@ -173,6 +178,8 @@ def run(rule: Rule, conversation: Conversation, context: dict) -> Outcome:
         elif kind == "set_attribute":
             target = conversation if action["scope"] == "conversation" else conversation.visitor
             attributes.set_attribute(target, action["key"], action["value"], attributes.Source.RULE)
+        elif kind == "notify":
+            notify_team(conversation, f"rule {rule.name}")
         elif kind == "handoff":
             request_human(conversation, f"rule {rule.name}")
         elif kind == "reply":

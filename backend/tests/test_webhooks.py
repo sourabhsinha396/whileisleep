@@ -8,7 +8,7 @@ import pytest
 from django.test import Client
 
 from apps.conversations.models import Message
-from apps.conversations.services import add_message, reply_as, request_human, set_status
+from apps.conversations.services import add_message, notify_team, reply_as, request_human, set_status
 from apps.integrations.models import Delivery, Integration
 from plugins.webhooks import payload, signing
 from plugins.webhooks import plugin as webhooks
@@ -179,6 +179,13 @@ def test_what_an_event_says(integration, conversation, endpoint, workspace, memb
     assert chat["assignee"]["email"] == membership.user.email
     assert (contact["name"], contact["external_id"], contact["email_verified"]) == ("Maya", "u_7", False)
     assert contact["page"]["title"] == "Orders" and body["data"]["reason"] == "refund"
+
+
+def test_a_rule_that_notifies_is_an_event_of_its_own(integration, conversation, endpoint):
+    notify_team(conversation, "rule pre-order")
+    (body,) = endpoint.bodies
+    assert body["type"] == "conversation.team_notified" and body["data"]["reason"] == "rule pre-order"
+    assert not body["data"]["conversation"]["needs_person"]
 
 
 def test_messages_say_who_wrote_them(integration, conversation, endpoint, membership):

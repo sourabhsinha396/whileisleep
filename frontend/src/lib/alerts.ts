@@ -1,10 +1,10 @@
 import type { ConversationRow, Message } from "./api";
 
-type Row = Pick<ConversationRow, "id" | "status" | "unread" | "human_requested" | "last_message_at">;
+type Row = Pick<ConversationRow, "id" | "status" | "unread" | "human_requested" | "team_notified" | "last_message_at">;
 
-/** An unread open chat that nobody but the team will answer. */
+/** An unread open chat that nobody but the team will answer, or that a rule told them about. */
 export function waitsForTeam(row: Row, aiEnabled: boolean): boolean {
-  return row.status === "open" && row.unread && (row.human_requested || !aiEnabled);
+  return row.status === "open" && row.unread && (row.human_requested || row.team_notified || !aiEnabled);
 }
 
 /** Decides which changes to a workspace's chats are worth an alert: each piece of activity at most once. */

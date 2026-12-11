@@ -70,6 +70,7 @@ def conversation_row(conversation: Conversation, last: Message | None = None, on
         "status": conversation.status,
         "unread": conversation.unread,
         "human_requested": conversation.human_requested,
+        "team_notified": conversation.team_notified,
         "tags": conversation.tags or [],
         "attributes": attributes.listing(conversation),
         "assignee_id": conversation.assignee_id,

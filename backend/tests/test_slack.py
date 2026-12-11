@@ -10,7 +10,14 @@ import pytest
 from django.utils import timezone
 
 from apps.conversations.models import Conversation, Message
-from apps.conversations.services import add_message, reply_as, request_human, set_human_requested, set_status
+from apps.conversations.services import (
+    add_message,
+    notify_team,
+    reply_as,
+    request_human,
+    set_human_requested,
+    set_status,
+)
 from apps.conversations.signals import CONTACT_UPDATED, announce
 from apps.integrations import tasks
 from apps.integrations.models import Delivery, Integration, Thread
@@ -792,3 +799,30 @@ def test_disconnecting_gives_the_token_back_unless_another_workspace_uses_it(api
     other.save()
     api.delete(f"{base}/slack/{other.pk}")
     assert "auth.revoke" in slack.methods and slack.calls[-1][2] == "xoxb-1"
+
+
+# --- A rule that notifies the team ---
+
+
+def test_a_notified_chat_is_a_thread_and_a_reply_there_takes_it_over(integration, conversation, priya, slack):
+    add_message(conversation, Message.Sender.VISITOR, "I'd like to enroll")
+    notify_team(conversation, "rule pre-order")
+    root = slack.sent("chat.postMessage")[0]
+    assert "The AI is answering Maya" in text_of(root) and "rule pre-order" in text_of(root)
+    conversation.refresh_from_db()
+    assert not conversation.human_requested
+
+    # What the AI says next is in the thread too.
+    add_message(conversation, Message.Sender.BOT, "What's your email?")
+    assert "What's your email?" in text_of(slack.sent("chat.postMessage")[-1])
+
+    post_event(in_thread("I'll take this"))
+    conversation.refresh_from_db()
+    assert conversation.human_requested
+
+
+def test_notifying_again_shows_in_the_channel(thread, conversation, slack):
+    notify_team(conversation, "rule pre-order")
+    said = slack.sent("chat.postMessage")[-1]
+    assert "Worth a look: Maya" in said["text"] and "rule pre-order" in said["text"]
+    assert said["thread_ts"] == "100.1" and said["reply_broadcast"]

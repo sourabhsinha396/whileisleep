@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OnboardingContext, OnboardingRow, useOnboarding } from "@/components/onboarding";
-import { LiveProvider } from "@/components/live-context";
+import { LiveProvider, useLiveEvents } from "@/components/live-context";
 import { AlertSwitches, TeamAlerts } from "@/components/team-alerts";
 import { Avatar, CoverImage, Logo, Spinner, ThemeToggle } from "@/components/ui";
 import { WorkspaceContext } from "@/components/workspace-context";
@@ -18,6 +18,8 @@ import { ONBOARDING_PAGE } from "@/lib/onboarding";
 import { forgetUser, identifyUser } from "@/lib/replay";
 import { useDismiss } from "@/lib/use-dismiss";
 import { usePoll } from "@/lib/use-poll";
+
+const UNREAD_REFRESH_MS = 500;
 
 function SidebarLink({ item, slug, pathname, count = 0 }: { item: NavItem; slug: string; pathname: string; count?: number }) {
   const active = isActive(pathname, slug, item);
@@ -66,6 +68,26 @@ function WorkspaceBadge({ workspace, size = 36 }: { workspace: Workspace; size?:
   );
 }
 
+/** Counts again soon after a chat starts or stops counting as unread, here or by a teammate. */
+function UnreadRefresh({ reload }: { reload: () => void }) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const known = useRef(new Map<number, boolean>());
+  useLiveEvents((e) => {
+    // Connected again: what was known may have changed meanwhile.
+    if (e.event === "open") known.current.clear();
+    if (e.event !== "conversation") return;
+    const unread = e.data.unread && e.data.status === "open";
+    // Most messages don't change the count, so they don't ask the server for it.
+    if (known.current.get(e.data.id) === unread) return;
+    known.current.set(e.data.id, unread);
+    // Waiting lets a message in the open chat be marked read first.
+    clearTimeout(timer.current);
+    timer.current = setTimeout(reload, UNREAD_REFRESH_MS);
+  });
+  return null;
+}
+
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { slug } = useParams<{ slug: string }>();
   const pathname = usePathname();
@@ -74,7 +96,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const [account, setAccount] = useState(false);
   const switcherRef = useDismiss(switcher, useCallback(() => setSwitcher(false), []));
   const accountRef = useDismiss(account, useCallback(() => setAccount(false), []));
-  // Polled so the open-conversation counts stay fresh.
+  // Polled so the unread counts stay fresh; UnreadRefresh makes this workspace's immediate.
   const { data, reload } = usePoll(
     useCallback(async () => {
       const [me, workspaces] = await Promise.all([api<User>("/auth/me"), api<Workspace[]>("/workspaces")]);
@@ -122,6 +144,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       <OnboardingContext.Provider value={onboarding}>
       <LiveProvider workspaceId={workspace.id}>
       <TeamAlerts key={workspace.id} workspace={workspace} />
+      <UnreadRefresh key={`unread-${workspace.id}`} reload={reload} />
       <div className="flex h-screen bg-muted/50">
         <aside className="flex w-64 shrink-0 flex-col px-3 pt-4 pb-3">
           <div className="flex items-center justify-between px-2">
@@ -160,7 +183,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                   >
                     <WorkspaceBadge workspace={w} size={24} />
                     <span className="flex-1 truncate">{w.name}</span>
-                    {w.open_count > 0 && <span className="text-xs text-muted-foreground">{w.open_count}</span>}
+                    {w.unread_count > 0 && <span className="text-xs text-muted-foreground">{w.unread_count}</span>}
                     {w.id === workspace.id && <Check size={15} className="text-primary-text" />}
                   </Link>
                 ))}
@@ -174,7 +197,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
           <nav aria-label="Workspace" className="mt-5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-px">
             {mainNav(workspace).map((item) => (
-              <SidebarLink key={item.href} item={item} slug={slug} pathname={pathname} count={item.href === "inbox" ? workspace.open_count : 0} />
+              <SidebarLink key={item.href} item={item} slug={slug} pathname={pathname} count={item.href === "inbox" ? workspace.unread_count : 0} />
             ))}
             <div className="mt-auto flex flex-col gap-0.5 pt-4">
               {bottomNav(workspace).map((item) => (

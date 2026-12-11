@@ -45,7 +45,7 @@ class WorkspaceOut(Schema):
     ai_replies_per_visitor: int
     ai_replies_per_day: int
     role: str = ""
-    open_count: int = 0
+    unread_count: int = 0
     # The organization has a model and its provider's key, so the AI agent can use an LLM.
     llm_ready: bool = False
     # Chats our model still answers for free while there is no model of its own (apps.agent.free).

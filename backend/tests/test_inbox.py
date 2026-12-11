@@ -32,6 +32,19 @@ def test_opening_marks_read_and_shows_notes(api, workspace):
     assert conversation.unread is False
 
 
+def test_sidebar_counts_open_chats_until_they_are_read(api, workspace):
+    def count():
+        return api.get("/workspaces").json()[0]["unread_count"]
+
+    conversation = ConversationFactory(workspace=workspace)
+    ConversationFactory(workspace=workspace, status=Conversation.Status.RESOLVED)
+    assert count() == 1
+    api.get(f"/workspaces/{workspace.id}/conversations/{conversation.id}")
+    assert count() == 0
+    conversation.refresh_from_db()
+    assert conversation.status == Conversation.Status.OPEN
+
+
 def test_reply_assigns_and_silences_the_bot(api, workspace, membership):
     conversation = ConversationFactory(workspace=workspace)
     sent = api.post(f"/workspaces/{workspace.id}/conversations/{conversation.id}/messages", {"body": "On it!"})

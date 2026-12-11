@@ -20,12 +20,12 @@ from .services import create_workspace, member_workspace, owner_workspace
 router = Router(tags=["workspaces"], auth=token_auth)
 
 
-def workspace_out(workspace: Workspace, viewer, role: str, open_count: int = 0) -> dict:
+def workspace_out(workspace: Workspace, viewer, role: str, unread_count: int = 0) -> dict:
     standing = billing.standing(workspace.organization)
     return {
         **{f: getattr(workspace, f) for f in WorkspaceOut.model_fields if hasattr(workspace, f)},
         "role": role,
-        "open_count": open_count,
+        "unread_count": unread_count,
         "llm_ready": workspace.organization.llm_ready,
         "free_chats_left": free.chats_left(workspace.organization),
         "is_organization_owner": workspace.organization.owner_id == viewer.id,
@@ -46,7 +46,7 @@ def list_workspaces(request):
     )
     counts = dict(
         Workspace.objects.filter(memberships__user=request.auth)
-        .annotate(n=Count("conversations", filter=Q(conversations__status="open")))
+        .annotate(n=Count("conversations", filter=Q(conversations__status="open", conversations__unread=True)))
         .values_list("id", "n")
     )
     return [workspace_out(m.workspace, request.auth, m.role, counts.get(m.workspace_id, 0)) for m in memberships]

@@ -104,9 +104,12 @@ function Inbox() {
         <div className="space-y-3 border-b px-4 pt-4 pb-3">
           <div className="flex items-center justify-between">
             <h1 className="text-lg font-bold tracking-tight">Inbox</h1>
-            <span className="text-xs font-medium text-muted-foreground">
-              {searching ? "Searching…" : `${rows.length} ${q ? (rows.length === 1 ? "result" : "results") : rows.length === 1 ? "conversation" : "conversations"}`}
-            </span>
+            {/* Counts the loaded list, so it costs no query. At none, the list itself says so. */}
+            {(searching || rows.length > 0) && (
+              <span className="text-xs font-medium text-muted-foreground">
+                {searching ? "Searching…" : `${rows.length} ${q ? (rows.length === 1 ? "result" : "results") : rows.length === 1 ? "conversation" : "conversations"}`}
+              </span>
+            )}
           </div>
           <Segmented
             value={filter}

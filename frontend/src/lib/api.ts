@@ -151,7 +151,7 @@ export interface Workspace extends AlertSettings {
   ai_replies_per_visitor: number;
   ai_replies_per_day: number;
   role: "owner" | "agent";
-  open_count: number;
+  unread_count: number;
   /** The organization has a model and its provider's key. */
   llm_ready: boolean;
   /** Chats our model still answers for free until the organization has a model of its own. */

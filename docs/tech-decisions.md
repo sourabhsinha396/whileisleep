@@ -4,6 +4,19 @@ Technical decisions made by the project owner, newest first. Each says what was 
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Product decisions are in [product-decisions.md](product-decisions.md).
 
+## 2026-12-10: Everything can be edited in Django's admin, and lists have search instead of filters
+
+**Decision.** Every model is in Django's admin and nothing there is view-only. Related rows are picked by typing (a
+workspace by its slug), lists are searched by ID and text, and there are no filters.
+
+## 2026-12-10: Six password tries in 15 minutes, at the app's log-in and the admin's
+
+**Decision.** One email can be tried 6 times in 15 minutes from one address. The dashboard's log-in and Django's
+admin count together.
+
+**Why.** Both open the same accounts, so a limit on the admin alone could be dodged at the other. Counting by address
+and email means a stranger failing on purpose doesn't lock the owner out.
+
 ## 2026-12-08: Dashboard logins in an httpOnly cookie, tokens hashed
 
 **Decision.** The dashboard's login is an httpOnly, SameSite=Lax cookie instead of a token in

@@ -224,6 +224,9 @@ empty (the field defaults to `{}`), so an idle visitor's next message begins fre
   be reached nobody gets in, and after five calls without an answer no request waits for it.
 - Logging in with Google (`apps/accounts/google.py`) makes the account when there is none. With a password account of
   the same email it is linked, and that password and its logins end, as nobody checked whose email it was. Staff and
+- Passwords can be tried 6 times in 15 minutes for one email from one address, at the dashboard's log-in and
+  `/admin/` together (`apps/accounts/attempts.py`), and 60 times for one email from anywhere. The right password
+  starts the count of 6 again.
   superusers keep theirs, and are linked only for a mailbox that Google runs.
 - A forgotten password (`apps/accounts/passwords.py`) is a link by email, good once and for an hour. Using it ends all
   logins. The answer never says who has an account, and the link's secret is after its `#`, so no server logs it.

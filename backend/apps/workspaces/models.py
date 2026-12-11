@@ -212,7 +212,7 @@ class Workspace(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.slug})"  # Names repeat.
 
     def save(self, *args, **kwargs):
         if not self.slug:

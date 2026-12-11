@@ -24,6 +24,11 @@ def hit(name: str, key: str, limit: int, window_seconds: int) -> bool:
         return True
 
 
+def forget(name: str, key: str, window_seconds: int) -> None:
+    """Starts the current window's count again from none."""
+    cache.delete(f"rl:{name}:{key}:{int(time.time() // window_seconds)}")
+
+
 def allow_new_visitor(ip: str | None) -> bool:
     return hit("new_visitor", ip or "-", settings.RATE_LIMITS["new_visitors_per_ip_per_hour"], 3600)
 

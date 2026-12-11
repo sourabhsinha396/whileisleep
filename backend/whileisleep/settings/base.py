@@ -115,6 +115,9 @@ RATE_LIMITS = {
     "new_visitors_per_ip_per_hour": 30,
     "uploads_per_visitor_per_hour": 20,
     "uploads_per_ip_per_hour": 60,
+    # Passwords tried, at the dashboard's log-in and the admin's together (apps.accounts.attempts).
+    "logins_per_ip_and_email_per_15_minutes": 6,
+    "logins_per_email_per_15_minutes": 60,
 }
 
 # What the AI sees of a conversation: recent turns up to this many characters (each message

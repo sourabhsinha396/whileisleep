@@ -9,7 +9,7 @@ from apps.workspaces.services import organization_for
 from whileisleep import images
 from whileisleep.client_ip import client_ip
 
-from . import captcha, google, passwords, sessions, tasks
+from . import attempts, captcha, google, passwords, sessions, tasks
 from .models import Profile, photo_url
 from .schemas import CaptchaOut, ForgotIn, GoogleOut, LoginIn, PasswordOut, ResetIn, SessionOut, SignupIn, UserOut
 from .security import token_auth
@@ -59,9 +59,12 @@ def signup(request, response: HttpResponse, payload: SignupIn):
 @router.post("/login", response=SessionOut)
 def login(request, response: HttpResponse, payload: LoginIn):
     captcha.require(request, payload.captcha)
+    if not attempts.allow(request, payload.email):
+        raise HttpError(429, attempts.TOO_MANY)
     user = authenticate(request, username=payload.email.lower(), password=payload.password)
     if user is None:
         raise HttpError(401, "Wrong email or password.")
+    attempts.succeeded(request, payload.email)
     return session_for(response, user)
 
 

@@ -251,7 +251,8 @@ def test_an_address_cloudflare_hid_is_read_back():
     code = "422a272e320223212f276c36273136"  # help@acme.test, as Cloudflare hides it
     text = (
         "<html><head><title>Contact - Acme</title></head><body><main>"
-        f'<p>Write to <a href="/cdn-cgi/l/email-protection#{code}" class="__cf_email__" data-cfemail="{code}">[email&#160;protected]</a>.</p>'
+        f'<p>Write to <a href="/cdn-cgi/l/email-protection#{code}" class="__cf_email__"'
+        f' data-cfemail="{code}">[email&#160;protected]</a>.</p>'
         f'<p>Or <span class="__cf_email__" data-cfemail="{code}">[email&#160;protected]</span>, {FILLER}</p>'
         f'<p><a href="/cdn-cgi/l/email-protection#zz">[email&#160;protected]</a></p>'
         "</main></body></html>"

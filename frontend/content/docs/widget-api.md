@@ -2,7 +2,7 @@
 title: Widget in code
 description: Say who your users are, open the chat from your own buttons, and say something as visitors are about to leave.
 seo_title: Chat widget JavaScript API
-seo_description: Identify users, open the chat from your own buttons, send an exit-intent message, and show or hide the whileisleep widget with JavaScript. Every call, with examples.
+seo_description: Identify users, open the chat from your own buttons, send an exit-intent message, and show or hide the whileisleep widget in JavaScript. With examples.
 ---
 
 The script sets `window.whileisleep`. It loads in the background, so wait for it once:

@@ -195,7 +195,10 @@ class Workspace(models.Model):
     identity_secret = EncryptedTextField(default=new_identity_secret)
     color = models.CharField(max_length=16, default="#0369a1")
     background = models.CharField(
-        max_length=16, choices=WidgetBackground, default=WidgetBackground.TRIANGLES, db_default=WidgetBackground.TRIANGLES
+        max_length=16,
+        choices=WidgetBackground,
+        default=WidgetBackground.TRIANGLES,
+        db_default=WidgetBackground.TRIANGLES,
     )
     color_mode = models.CharField(max_length=8, choices=ColorMode, default=ColorMode.LIGHT, db_default=ColorMode.LIGHT)
     # Shown in the widget's header instead of the workspace's initials.

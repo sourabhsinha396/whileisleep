@@ -305,7 +305,10 @@ def test_the_team_picks_up_to_three_articles_for_the_chat(api, workspace):
     assert fourth.status_code == 400
     assert "Turn one off first" in fourth.json()["detail"]
     # Saving one of the three again is fine, and so is a fourth once one is off.
-    assert api.put(f"{base}/{picked[0]['id']}", {"title": "Article 0", "body": "Changed", "suggested": True}).status_code == 200
+    assert (
+        api.put(f"{base}/{picked[0]['id']}", {"title": "Article 0", "body": "Changed", "suggested": True}).status_code
+        == 200
+    )
     api.put(f"{base}/{picked[1]['id']}", {"title": "Article 1", "suggested": False})
     assert api.post(base, {"title": "Article 4", "suggested": True}).status_code == 200
 

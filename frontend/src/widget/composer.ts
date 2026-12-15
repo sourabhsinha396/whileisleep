@@ -147,7 +147,8 @@ export class Composer {
     this.sendButton.disabled = !this.ready;
   }
 
-  private get ready(): boolean {
+  /** Something is in the box, uploaded, and nothing is being sent. */
+  get ready(): boolean {
     const something = !!this.input.value.trim() || this.pending.length > 0;
     return something && !this.busy && this.pending.every((each) => each.file);
   }

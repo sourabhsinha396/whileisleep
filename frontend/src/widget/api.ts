@@ -59,6 +59,12 @@ export interface Intent {
   data?: Record<string, string | number | boolean>;
 }
 
+/** How open() opens the chat. `send` sends the message for the visitor instead of leaving it
+ * typed in, e.g. from a button that already says what they want. */
+export interface OpenOptions {
+  send?: boolean;
+}
+
 /** What identify() accepts. Without `token` these are the page's word for it: shown to the
  * team, but not proof. `token` is a short-lived JWT your server signed with the workspace's
  * identity secret; its claims become verified attributes. */

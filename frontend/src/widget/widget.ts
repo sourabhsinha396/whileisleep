@@ -6,7 +6,7 @@ import { openLiveStream, throttle, type LiveStream } from "@/lib/live-stream";
 import { isPattern, patternSvg } from "@/lib/patterns";
 import { isAtEnd, stayAtEnd } from "@/lib/stay-at-end";
 import { formatArticle } from "./article";
-import { WidgetApi, type ChatMessage, type Identity, type Intent, type StreamEvent, type WidgetConfig } from "./api";
+import { WidgetApi, type ChatMessage, type Identity, type Intent, type OpenOptions, type StreamEvent, type WidgetConfig } from "./api";
 import { styles } from "./styles";
 import { Composer, fileCard } from "./composer";
 import { button, div } from "./dom";
@@ -78,6 +78,7 @@ export class Widget {
   private sendTyping = throttle(() => this.api.typing().catch(() => {}), TYPING_SEND_MS);
   // Label from open(message, intent), sent with the next message unless the visitor clears the box.
   private pendingIntent?: Intent;
+  private sending = false;
   private el: { [name: string]: HTMLElement } = {};
   private composer!: Composer;
   // The newest message already on screen; only later ones slide in.
@@ -172,14 +173,18 @@ export class Widget {
 
   // --- public API (window.whileisleep) ---
 
-  /** Opens the chat; with `message`, types it in ready to send. `intent` labels that message
-   * for the workspace's rules (e.g. {intent: "exam_request", data: {exam_code: "SY0-401"}}). */
-  async openWith(message?: string, intent?: Intent) {
+  /** Opens the chat; with `message`, types it in ready to send, or with `send` sends it for the
+   * visitor. `intent` labels that message for the workspace's rules (e.g. {intent:
+   * "exam_request", data: {exam_code: "SY0-401"}}). */
+  async openWith(message?: string, intent?: Intent | null, options: OpenOptions = {}) {
     await this.ready;
     this.switchTab("chat");
     this.toggle(true);
+    // Clicked again while the last one is being sent: that one is on its way.
+    if (options.send && this.sending) return;
     if (message) this.composer.text = message;
     this.pendingIntent = message && intent?.intent ? intent : undefined;
+    if (message && options.send && this.composer.ready) await this.send();
   }
 
   async close() {
@@ -445,6 +450,7 @@ export class Widget {
     const { text, files, restore } = composer.take();
     this.el.error.textContent = "";
     composer.setBusy(true);
+    this.sending = true;
     try {
       const data = await this.api.send(text, this.pendingIntent, files.map((file) => file.id), this.said?.body);
       this.pendingIntent = undefined;
@@ -461,6 +467,7 @@ export class Widget {
       restore();
       this.el.error.textContent = `Couldn't send: ${(error as Error).message}`;
     } finally {
+      this.sending = false;
       composer.setBusy(false);
     }
   }

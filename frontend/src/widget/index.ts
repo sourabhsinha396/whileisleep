@@ -6,8 +6,9 @@
  * Optional: data-api="https://api.example.com" when the API isn't on the script's origin.
  *
  * window.whileisleep, once the script has run (it fires a "whileisleep:ready" event on window):
- *   open(message?, intent?)   open the chat, optionally with a message typed in, ready to send;
- *                       intent ({ intent: "exam_request", data: {...} }) labels it for rules
+ *   open(message?, intent?, { send }?)   open the chat, optionally with a message typed in, ready
+ *                       to send; intent ({ intent: "exam_request", data: {...} }) labels it for
+ *                       rules; { send: true } sends it for the visitor
  *   close()
  *   say(text)           say something to the visitor, e.g. as they are about to leave: it pops
  *                       up beside the closed bubble and is kept only if they reply; the same
@@ -21,11 +22,11 @@
  *   reset()             forget this visitor, e.g. on sign-out
  */
 
-import { WidgetApi, type Identity, type Intent } from "./api";
+import { WidgetApi, type Identity, type Intent, type OpenOptions } from "./api";
 import { Widget } from "./widget";
 
 export interface WhileisleepApi {
-  open(message?: string, intent?: Intent): Promise<void>;
+  open(message?: string, intent?: Intent | null, options?: OpenOptions): Promise<void>;
   close(): Promise<void>;
   say(text: string): Promise<void>;
   hide(): void;
@@ -53,7 +54,7 @@ function boot(current: HTMLScriptElement | null) {
 
   const widget = new Widget(new WidgetApi(apiOrigin, key), host);
   window.whileisleep = {
-    open: (message, intent) => widget.openWith(message, intent),
+    open: (message, intent, options) => widget.openWith(message, intent, options),
     close: () => widget.close(),
     say: (text) => widget.say(text),
     hide: () => widget.setHidden(true),

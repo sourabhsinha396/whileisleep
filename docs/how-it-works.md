@@ -262,7 +262,8 @@ Add the widget to any site (Settings › Install shows the snippet):
 ```
 
 The script sets `window.whileisleep` and fires `whileisleep:ready` on `window`:
-`open(message?, { intent, data })` (opens with the message typed in; rules can match the intent),
+`open(message?, { intent, data }, { send })` (opens with the message typed in, or sends it with
+`{ send: true }`; rules can match the intent),
 `close()`, `hide()` / `show()`, `identify(...)` (above), `restart()` to clear the chat and start a new
 conversation (also a button in the chat header), and `reset()` on sign-out.
 

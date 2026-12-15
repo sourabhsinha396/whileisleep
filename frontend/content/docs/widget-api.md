@@ -45,6 +45,14 @@ You can add an intent and data that rules can match:
 window.whileisleep.open("Where is my order?", { intent: "order_status", data: { order: "1042" } });
 ```
 
+When the button already says what the visitor wants, add `{ send: true }` to send the message for them. It reaches your inbox, and your rules and the agent answer it, without the visitor pressing Send:
+
+```js
+window.whileisleep.open("I'd like to enroll in the Pro plan.", { intent: "enroll", data: { plan: "pro" } }, { send: true });
+```
+
+Pass `null` for the intent when there is none. If the message can't be sent, it stays typed in with the reason under it. A second click while it is being sent does nothing.
+
 ## Say something before they leave
 
 `say()` shows your message beside the chat button, as the newest message from your company, with the unread count. Clicking it opens the chat. Your team only sees it if the visitor replies. Then it shows in the inbox, marked From your website, just above their reply.
@@ -71,7 +79,7 @@ Write a link as `[Compare our plans](https://example.com/pricing)`. It opens in 
 
 | Call | What it does |
 |---|---|
-| `open(message, { intent, data })` | Opens the chat, with the message typed in. All of it is optional. |
+| `open(message, { intent, data }, { send })` | Opens the chat, with the message typed in. With `{ send: true }`, sends it. All of it is optional. |
 | `close()` | Closes it |
 | `say(message)` | Shows your message beside the chat button. It is kept only if the visitor replies. |
 | `hide()` and `show()` | Removes the button from a page, and brings it back |

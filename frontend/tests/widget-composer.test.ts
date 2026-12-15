@@ -146,6 +146,38 @@ describe("the widget's message box", () => {
     expect(input.value).toHaveLength(50);
   });
 
+  it("leaves the host page's message typed in unless it says to send it", async () => {
+    const { widget, sent, input } = await start();
+    await widget.openWith("Enroll me", { intent: "enroll", data: { exam: "SC-500" } });
+    expect(sent).toEqual([]);
+    expect(input.value).toBe("Enroll me");
+  });
+
+  it("sends the host page's message, with its intent, once however often it is clicked", async () => {
+    const { widget, sent, input, rows } = await start();
+    const intent = { intent: "enroll", data: { exam: "SC-500" } };
+    await Promise.all([
+      widget.openWith("Enroll me", intent, { send: true }),
+      widget.openWith("Enroll me", intent, { send: true }),
+    ]);
+    expect(sent).toEqual([{ body: "Enroll me", intent: "enroll", data: { exam: "SC-500" } }]);
+    expect(input.value).toBe("");
+    expect(rows().some((row) => row.textContent?.includes("Enroll me"))).toBe(true);
+  });
+
+  it("sends the host page's message without an intent", async () => {
+    const { widget, sent } = await start();
+    await widget.openWith("Hi", null, { send: true });
+    expect(sent).toEqual([{ body: "Hi" }]);
+  });
+
+  it("keeps the host page's message typed in when it can't be sent", async () => {
+    const { widget, input, error } = await start({ sendStatus: 429 });
+    await widget.openWith("Enroll me", undefined, { send: true });
+    expect(input.value).toBe("Enroll me");
+    expect(error()).toContain("Too fast");
+  });
+
   it("puts emoji where the cursor is", async () => {
     const { root, write, input } = await start();
     write("ab");

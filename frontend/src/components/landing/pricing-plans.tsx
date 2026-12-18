@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { ArrowRight, Check, Cloud, Server } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { CLOUD_PRICE, cloudPrice, dollars, REPO_URL, yearlySaving, type Billing } from "@/lib/pricing";
+import { cloudPrice, dollars, REPO_URL, yearlySaving, type Billing } from "@/lib/pricing";
 
 const SELF_HOSTED = [
   "Every feature, nothing held back",
@@ -82,11 +82,6 @@ export function PricingPlans({ heading: Heading = "h2" }: { heading?: "h2" | "h3
           <p className="mt-6 flex items-baseline gap-1.5" aria-live="polite">
             <span className="text-5xl font-normal tracking-[-0.045em]">{dollars(price.perMonth)}</span>
             <span className="text-sm text-muted-foreground">/ month</span>
-            {billing === "yearly" && (
-              <span className="ml-1 text-lg text-muted-foreground line-through" aria-label={`instead of ${dollars(CLOUD_PRICE.monthly)}`}>
-                {dollars(CLOUD_PRICE.monthly)}
-              </span>
-            )}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{price.billed}</p>
           <Features items={CLOUD} />

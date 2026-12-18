@@ -28,8 +28,8 @@ def test_setup_creates_what_is_missing(billing):
     assert f"DODO_WEBHOOK_KEY={SECRET}" in out
     made = [body for method, path, body in billing.requests if (method, path) == ("POST", "/products")]
     assert [(p["price"]["price"], p["price"]["payment_frequency_interval"]) for p in made] == [
-        (200, "Month"),
-        (1200, "Year"),
+        (900, "Month"),
+        (1800, "Year"),
     ]
     hook = next(body for method, path, body in billing.requests if (method, path) == ("POST", "/webhooks"))
     assert hook["url"] == "https://chat.example.com/api/v1/billing/webhooks/dodo"
@@ -38,12 +38,13 @@ def test_setup_creates_what_is_missing(billing):
 def test_setup_run_again_finds_its_own_and_leaves_others_alone(billing):
     billing.products = [
         {"product_id": "pdt_exam", "price": 500, "metadata": {}},
-        {"product_id": "pdt_a", "price": 200, "metadata": {"whileisleep_plan": "monthly"}},
-        {"product_id": "pdt_b", "price": 900, "metadata": {"whileisleep_plan": "yearly"}},
+        {"product_id": "pdt_a", "price": 900, "metadata": {"whileisleep_plan": "monthly"}},
+        {"product_id": "pdt_b", "price": 1200, "metadata": {"whileisleep_plan": "yearly"}},
     ]
     billing.webhooks = [{"id": "ep_9", "url": "https://chat.example.com/api/v1/billing/webhooks/dodo"}]
     out = run_setup("--create")
-    assert "DODO_PRODUCT_MONTHLY=pdt_a" in out and "price at Dodo is 900" in out
+    assert "DODO_PRODUCT_MONTHLY=pdt_a" in out and "price at Dodo is 1200" in out
+    assert "price at Dodo is 900" not in out
     assert {method for method, *_ in billing.requests} == {"GET"}
 
 

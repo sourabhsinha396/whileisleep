@@ -30,7 +30,7 @@ REFERENCE_KEY = "whileisleep_account"
 # Dodo keeps a checkout open for 24 hours.
 CHECKOUT_LIFE = timedelta(hours=25)
 # In US cents, before tax. Also on the pricing page (frontend/src/lib/pricing.ts).
-PRICES = {Subscription.Interval.MONTHLY: 200, Subscription.Interval.YEARLY: 1200}
+PRICES = {Subscription.Interval.MONTHLY: 900, Subscription.Interval.YEARLY: 1800}
 
 
 def products() -> dict[str, str]:

@@ -3,7 +3,7 @@
 export type Billing = "monthly" | "yearly";
 
 /** The hosted plan, in US dollars. Yearly is billed once for twelve months. */
-export const CLOUD_PRICE = { monthly: 2, yearlyPerMonth: 1 };
+export const CLOUD_PRICE = { monthly: 9, yearlyPerMonth: 1.5 };
 
 /** Where the self-hosted card sends people (the public repository). Unset: no button. */
 export const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? "";

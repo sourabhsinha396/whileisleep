@@ -45,7 +45,7 @@ export const DECISIONS: Decision[] = [
     log: "product",
     date: "2026-12-08",
     heading: "Tools that change data ask the visitor first; no procedures, no AI grading",
-    quote: "Customers pay $1 and bring their own AI key, so every extra model call is their money, and the product should stay simple.",
+    quote: "Customers pay a small flat price and bring their own AI key, so every extra model call is their money, and the product should stay simple.",
     so: "No model grades your chats in the background. Anything that costs money per use is a switch, and it starts off.",
   },
   {

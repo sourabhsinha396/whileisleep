@@ -16,7 +16,7 @@ import { Tiles } from "@/components/landing/tiles";
 import { AuroraText } from "@/components/magicui/aurora-text";
 import { Logo, ThemeToggle } from "@/components/ui";
 import { isSignedIn } from "@/lib/api";
-import { CLOUD_PRICE } from "@/lib/pricing";
+import { CLOUD_PRICE, dollars } from "@/lib/pricing";
 
 const noSubscribe = () => () => {};
 
@@ -87,7 +87,7 @@ export function Home({ footer, origin }: { footer: React.ReactNode; origin: stri
               </a>
             </div>
             <p className="mt-4 text-[13px] text-muted-foreground">
-              <AuroraText className={aurora}>${CLOUD_PRICE.yearlyPerMonth}</AuroraText> for all your sites.{" "}
+              <AuroraText className={aurora}>{dollars(CLOUD_PRICE.yearlyPerMonth)}</AuroraText> for all your sites.{" "}
               <AuroraText className={aurora} offset={3}>
                 14 days free
               </AuroraText>

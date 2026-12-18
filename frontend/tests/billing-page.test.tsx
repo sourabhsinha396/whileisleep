@@ -18,7 +18,7 @@ const TRIAL: Billing = {
   trial_ends_at: "2026-12-08T10:00:00Z",
   can_manage: false,
   subscription: null,
-  prices: { monthly: 200, yearly: 1200 },
+  prices: { monthly: 900, yearly: 1800 },
 };
 const ACTIVE: Billing = {
   ...TRIAL,

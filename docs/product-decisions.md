@@ -4,6 +4,11 @@ Product decisions made by the project owner, newest first. Each says what was de
 given, why. A reversed decision stays here, marked as replaced, with a link to the new one.
 Technical decisions are in [tech-decisions.md](tech-decisions.md).
 
+## 2026-12-18: Cloud costs $9 a month, or $18 a year
+
+**Decision.** The hosted plan is $9 a month paid monthly, or $18 a year paid yearly ($1.50 a month), up from $2 a
+month and $12 a year.
+
 ## 2026-12-11: A rule can notify the team while the AI keeps answering
 
 **Decision.** In a rule, the team gets nothing, a notification, or the chat. Notify tells them in the inbox and in
@@ -68,7 +73,7 @@ procedure builder: playbooks, working memory, rules and choice buttons already c
 automatic quality score that sends each conversation to a model; the performance page uses free signals.
 A feature that costs customers real money per use must be off by default, behind a toggle.
 
-**Why.** Customers pay $1 and bring their own AI key, so every extra model call is their money, and
+**Why.** Customers pay a small flat price and bring their own AI key, so every extra model call is their money, and
 the product should stay simple. Before building a feature, check whether what exists already covers it.
 
 ## 2026-12-08: The AI agent remembers a conversation across its turns

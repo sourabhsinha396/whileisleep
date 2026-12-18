@@ -458,7 +458,7 @@ def test_refresh_does_nothing_without_billing():
 def test_the_billing_page(api, account):
     page = api.get("/billing").json()
     assert page["state"] == "trial" and page["subscription"] is None and page["can_manage"] is False
-    assert page["prices"] == {"monthly": 200, "yearly": 1200}
+    assert page["prices"] == {"monthly": 900, "yearly": 1800}
 
 
 def test_the_pricing_page_shows_what_we_charge():

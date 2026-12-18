@@ -7,7 +7,7 @@ import { publicMetadata } from "@/lib/seo";
 export const generateMetadata = () =>
   publicMetadata({
     title: "Pricing: free to self-host, or hosted",
-    description: "Self-host whileisleep for free, or let us host it from $1 a month with a 14-day trial. Your AI runs on your own key, with no markup.",
+    description: "Self-host whileisleep for free, or let us host it from $1.50 a month with a 14-day trial. Your AI runs on your own key, with no markup.",
     path: "/pricing",
   });
 

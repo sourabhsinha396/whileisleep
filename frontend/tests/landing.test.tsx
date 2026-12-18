@@ -101,8 +101,8 @@ describe("homepage tiles", () => {
 describe("price comparison", () => {
   it("prices 1,000 chats on 3 sites from each list price, and ours", () => {
     const text = render(<Cost />).textContent ?? "";
-    expect(text).toContain("$3.16 with us.");
-    expect(text).toContain("Crisp, the next cheapest, costs 90× as much.");
+    expect(text).toContain("$3.66 with us.");
+    expect(text).toContain("Crisp, the next cheapest, costs 78× as much.");
     // Intercom Expert $132 + 600 outcomes at $0.99; Zendesk $55 + 595 resolutions at $1.50; Tidio's 1,000 tier; Crisp $95 × 3.
     for (const price of ["$726", "$948", "$583", "$285"]) expect(text).toContain(price);
   });
